@@ -1,0 +1,8 @@
+# Libraries for the APP + scripts on the laptop (CPU).
+# Training on Kaggle uses the same ultralytics package; Kaggle already has torch with GPU.
+
+ultralytics>=8.3      # YOLO models; also installs torch (CPU build on Windows) and opencv-python
+streamlit>=1.40       # the web UI
+pandas>=2.0           # tables for counts + CSV report
+pyyaml>=6.0           # read/write data.yaml (dataset config for YOLO)
+pytest>=8.0           # tests

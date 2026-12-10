@@ -1,0 +1,268 @@
+# PotholeSpotter — Project Specification (SRS + Build Roadmap)
+
+> **Single source of truth.** Claude Code: read this whole file and `CLAUDE.md` before writing code.
+> Build **phase by phase** (Section 10), tick the checkboxes, and follow the learning rules in `CLAUDE.md`.
+
+---
+
+## 1. Overview
+
+**PotholeSpotter** is a computer-vision app that finds road damage (potholes and 3 kinds of cracks) in
+road photos and dashcam videos, counts it, and gives the road a **health score**.
+
+It has two halves, and both matter equally:
+1. **Model** — a YOLO object detector fine-tuned on real road-damage data, with measured accuracy and
+   honest experiments (India-only vs multi-country training).
+2. **UI** — a Streamlit web app where anyone can upload an image or video and see boxes, counts, a road
+   health score, and download a report.
+
+### 1.1 Why (portfolio goals)
+Owner: B.Tech CS student targeting **Computer Vision / ML Robotics** and **MLOps / ML Platform** roles.
+The project must prove, in ways the owner can explain in an interview:
+
+| Skill | Evidence |
+|---|---|
+| Deep learning with PyTorch | Fine-tuned YOLO detector, training curves, chosen hyperparameters |
+| Computer vision | Object detection, video frame processing, OpenCV drawing |
+| Evaluation mindset | mAP per class, India vs multi-country experiment, failure analysis |
+| Building a product | Streamlit app (image + video), health score, CSV report |
+| Engineering basics | Clean `src/` package, tests, README with results, small commits |
+
+### 1.2 Out of scope (for v1)
+- Training on the owner's laptop (training runs in a **Kaggle notebook** with a free GPU)
+- Pixel-level crack segmentation (possible later upgrade)
+- ONNX / quantization / C++ (Phase 7, optional — the bridge to MLOps / edge roles)
+- User accounts, databases
+
+---
+
+## 2. Classes
+
+| ID | Name | RDD2022 code | Meaning |
+|---|---|---|---|
+| 0 | longitudinal_crack | D00 | Crack along the direction of the road |
+| 1 | transverse_crack | D10 | Crack across the road |
+| 2 | alligator_crack | D20 | Web-like cracks (looks like alligator skin) |
+| 3 | pothole | D40 | Hole in the road surface |
+
+Every dataset is mapped to these 4 IDs. A dataset that has only potholes is mapped to ID 3 and used
+only for pothole training/evaluation.
+
+---
+
+## 3. Datasets (already downloaded by the owner)
+
+| Role | Dataset | Kaggle link | Notes |
+|---|---|---|---|
+| Main training | RDD2022 YOLO | kaggle.com/datasets/sreekaraditya/rdd2022-yolo-crackscan-v2 | 47,420 images, 4 classes, YOLO format, split train/val/test, CC BY-SA 4.0 |
+| India subset | (filter of the above) | — | Indian images only, for the India experiment (see 5.2) |
+| Indian potholes | BharatPotHole | kaggle.com/datasets/surbhisaswatimohanty/bharatpothole | Indian dashcam frames, CC BY-SA 4.0; **format unknown — profile it first** |
+| Test videos | pothole-videos | kaggle.com/datasets/arnavsan7x24/pothole-videos | City and rural pothole videos for the app demo |
+| Own video (later) | Owner's phone/dashcam recording | — | Best demo: "tested on roads in my city" |
+
+**Before using any dataset:** write `scripts/profile_dataset.py` that prints folder structure, number of
+images and label files, class counts, image sizes, and 5 sample label lines; save a few sample images with
+boxes drawn to `docs/samples/`. Update this section if anything differs from the table.
+
+**How to tell which images are Indian in RDD2022:** check file names / folders (the original RDD2022 names
+images by country, e.g. `India_000123.jpg`). If the Kaggle copy lost the country names, say so and ask the
+owner before guessing.
+
+Data stays out of git (`data/` is gitignored). The README credits every dataset and licence.
+
+---
+
+## 4. Architecture
+
+```
+            TRAINING (Kaggle notebook, free GPU)                 APP (owner's laptop, CPU)
+┌──────────────────────────────────────────────┐       ┌───────────────────────────────────────┐
+│ datasets → profile → (convert) → data.yaml    │       │ Streamlit UI                          │
+│   → YOLO fine-tune (Ultralytics, PyTorch)     │       │   upload image / video                │
+│   → evaluate (mAP per class, India test set)  │  best.pt  → src/detector.py  (load model once) │
+│   → export best.pt + results.csv + plots ─────┼──────▶│   → src/video.py     (every Nth frame) │
+└──────────────────────────────────────────────┘       │   → src/scoring.py   (health score)    │
+                                                       │   → src/report.py    (CSV report)      │
+                                                       │   → boxes + counts + score + download  │
+                                                       └───────────────────────────────────────┘
+```
+
+### 4.1 Tech stack
+| Part | Choice | Why |
+|---|---|---|
+| Model | Ultralytics YOLO (nano or small), PyTorch | Standard real-time detector; fine-tuning takes ~10 lines |
+| Training | Kaggle Notebook (GPU) | Free GPU; datasets attach without downloading |
+| Image/video | OpenCV | Read frames, draw boxes |
+| UI | Streamlit | Fast to build, free hosting |
+| Tests | pytest | Owner learns testing |
+| Hosting (Phase 6) | Hugging Face Spaces or Streamlit Community Cloud | Free live link for the resume |
+
+Licence note: Ultralytics is AGPL-3.0 — fine for a public, open-source portfolio repo. Mention it in README.
+
+### 4.2 Repository structure
+```
+pothole-spotter/
+├── CLAUDE.md                 # rules for Claude Code
+├── SPEC.md                   # this file
+├── README.md                 # results, demo GIF, how to run
+├── requirements.txt
+├── .gitignore                # data/, runs/, *.pt (except models/README), .venv
+├── data/                     # gitignored — datasets live here locally
+├── notebooks/
+│   └── train_kaggle.ipynb    # the training notebook the owner runs on Kaggle
+├── scripts/
+│   ├── profile_dataset.py
+│   ├── convert_bharatpothole.py   # only if its format needs converting
+│   ├── make_india_split.py
+│   └── evaluate.py           # mAP on a chosen test set, saves results table
+├── src/
+│   ├── config.py             # class names, colours, thresholds, frame step
+│   ├── detector.py           # load model once; detect(image) -> list of Detection
+│   ├── video.py              # process video: every Nth frame, write annotated video
+│   ├── scoring.py            # road health score from detections
+│   └── report.py             # detections -> CSV / summary dict
+├── app/
+│   └── streamlit_app.py      # the UI (pages in Section 6)
+├── models/
+│   └── README.md             # where to put best.pt (weights not committed if > 50 MB)
+├── results/                  # committed: metrics tables, training plots, failure examples
+├── tests/
+│   ├── test_scoring.py
+│   ├── test_report.py
+│   └── test_label_conversion.py
+└── docs/
+    ├── LEARNING_NOTES.md     # plain-English notes + interview Q&A, one section per phase
+    ├── samples/
+    └── screenshots/
+```
+
+---
+
+## 5. Model
+
+### 5.1 Training (in `notebooks/train_kaggle.ipynb`)
+- Start from pretrained YOLO weights (**transfer learning**), nano first (fast), small if time allows.
+- Image size 640, ~50 epochs to start; early stopping on.
+- Keep every run's `results.csv`, confusion matrix and PR curves; copy the important ones to `results/`.
+- The notebook must be readable top-to-bottom by the owner: a markdown cell before every code cell that
+  explains what it does and why.
+
+### 5.2 Experiments (the part that makes the project interesting)
+| Run | Train on | Test on | Question it answers |
+|---|---|---|---|
+| A | India images only | India test images | How good is a model trained only on Indian roads? |
+| B | All countries | India test images | Does extra data from other countries help Indian roads? |
+| C | Best of A/B | BharatPotHole (pothole class only) | Does it work on different Indian dashcam footage? |
+
+Report: **mAP@0.5 per class and overall**, precision, recall, and inference time per image (CPU) in
+`results/experiments.md`. Write 3–5 sentences of findings in plain English.
+
+### 5.3 Failure analysis
+Save 20 wrong predictions (missed damage, false alarms) to `results/failures/`. Group them by reason
+(shadow, wet road, blur, road markings, small/far damage) in a short table. Interviewers love this.
+
+---
+
+## 6. UI (Streamlit)
+
+| Page | What the user sees |
+|---|---|
+| **Detect – Image** | Upload a photo → image with coloured boxes + label + confidence; count table per class; road health score with colour (green / amber / red) |
+| **Detect – Video** | Upload a short video → progress bar → annotated video to play/download; damage count over time (line chart); total counts and score |
+| **Results** | The experiment table (A/B/C), training curves, confusion matrix, 4–6 failure examples with reasons |
+| **About** | What the project is, classes with example images, datasets + licences, how the score works, link to GitHub |
+
+UI rules:
+- Sidebar: confidence threshold slider (default 0.35) and video frame step (default every 5th frame).
+- Load the model once (`st.cache_resource`).
+- Limit video length (e.g. 60 s) and say so on the page; show a friendly message if a file is too big.
+- A "Download report (CSV)" button: one row per detection (frame, class, confidence, box).
+
+### 6.1 Road health score (`src/scoring.py`)
+Simple and explainable — the owner must be able to defend it:
+- Each detection adds `weight[class] × (box area / image area)`; weights: pothole 3, alligator 2,
+  transverse 1, longitudinal 1.
+- `score = max(0, 100 − scale × total_damage)`, with `scale` chosen so a frame full of potholes scores near 0.
+- Bands: 80–100 Good, 50–79 Fair, 0–49 Poor.
+- For video: average over processed frames.
+- Document the formula on the About page. Unit-test it (empty road = 100, more/larger damage = lower).
+
+---
+
+## 7. Non-functional requirements
+| ID | Requirement | Target |
+|---|---|---|
+| NFR-1 | Image inference on laptop CPU | < 1 s per image (nano model) |
+| NFR-2 | 60-second video, every 5th frame, CPU | < 2 minutes |
+| NFR-3 | Reproducible training | Notebook runs top-to-bottom on Kaggle; seed fixed; settings in one cell |
+| NFR-4 | Repo hygiene | No datasets, `runs/` or large weights in git |
+| NFR-5 | Code quality | Type hints, short docstrings, small functions, tests pass |
+
+---
+
+## 8. Testing
+- `test_scoring.py`: empty detections → 100; one large pothole scores lower than one small crack; score never below 0.
+- `test_report.py`: CSV has the right columns and one row per detection.
+- `test_label_conversion.py`: a known box in VOC/other format converts to the exact expected YOLO line.
+- Tests must not need the real model or datasets (use small fake detections).
+
+---
+
+## 9. README must include
+Demo GIF at the top · live link (Phase 6) · what it does · results table (A/B/C) · 3–5 findings ·
+failure examples · how the health score works · how to run locally (Windows) · how to retrain on Kaggle ·
+datasets and licences · what I learned.
+
+---
+
+## 10. Build Roadmap (work in this order)
+
+Each phase ends with: tests passing, `docs/LEARNING_NOTES.md` updated, a short summary to the owner,
+and a suggested commit message. **Do not start the next phase until the owner says they understood this one.**
+
+### Phase 0 — Setup
+- [x] Folder structure, `.gitignore`, `requirements.txt`, empty `src/` modules with docstrings
+- [ ] `git init`, first commit
+- [x] LEARNING_NOTES: what object detection is (vs classification), what YOLO is, what transfer learning is
+
+### Phase 1 — Understand the data
+- [ ] `scripts/profile_dataset.py` run on each dataset; findings written into Section 3
+- [ ] Sample images with boxes drawn saved to `docs/samples/`
+- [ ] Decide India split and BharatPotHole conversion (if needed); write + test the conversion
+- [ ] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
+
+### Phase 2 — First model (baseline)
+- [ ] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
+- [ ] Owner runs it on Kaggle and downloads `best.pt` + results into the repo
+- [ ] `scripts/evaluate.py`; first metrics in `results/experiments.md`
+- [ ] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
+
+### Phase 3 — Experiments + failure analysis
+- [ ] Runs A and C; full results table; 3–5 findings
+- [ ] 20 failure examples grouped by reason
+- [ ] LEARNING_NOTES: why cracks are harder than potholes; why domain (country) matters
+
+### Phase 4 — Core logic (`src/`)
+- [ ] `detector.py`, `scoring.py`, `report.py`, `video.py` + tests
+- [ ] Command-line check: `python -m src.detector path/to/image.jpg` prints detections
+
+### Phase 5 — UI
+- [ ] Streamlit app with the 4 pages in Section 6
+- [ ] Tested with the pothole-videos clips; screenshots in `docs/screenshots/`
+
+### Phase 6 — Ship it
+- [ ] Deploy (Hugging Face Spaces or Streamlit Cloud); live link in README
+- [ ] Demo GIF; README complete (Section 9)
+- [ ] Record 1–2 minutes of the owner's own road video and add it to the demo (optional but strong)
+
+### Phase 7 — Optional: make it fast (bridge to MLOps / edge roles)
+- [ ] Export to ONNX; INT8 quantization; table of size / speed / accuracy (PyTorch vs ONNX vs INT8)
+- [ ] Use the faster model in the app behind a toggle
+
+---
+
+## 11. Resume bullets (fill in real numbers at the end)
+> **PotholeSpotter – Road Damage Detection App** · PyTorch, YOLO, OpenCV, Streamlit · [Live] [GitHub]
+> - Fine-tuned a YOLO detector on 47K+ road images (RDD2022) to find potholes and 3 crack types; reached __% mAP@0.5 on Indian roads.
+> - Showed that multi-country training changed Indian-road accuracy by __ points vs India-only training, and analysed 20 failure cases (shadows, wet roads, blur).
+> - Built a Streamlit app that detects damage in photos and dashcam video, scores road health (0–100) and exports CSV reports; runs at __ ms/image on CPU.

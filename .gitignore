@@ -1,0 +1,26 @@
+# --- Datasets: tens of GB, and they have their own licences/hosting on Kaggle ---
+data/
+
+# --- Ultralytics training output (created automatically, can be huge) ---
+runs/
+
+# --- Model weights: GitHub rejects files > 100 MB and repos get slow fast.
+#     YOLO nano best.pt is ~6 MB, so we may commit that one on purpose later with `git add -f`.
+*.pt
+*.onnx
+
+# --- Python ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# --- Streamlit secrets (never commit keys) ---
+.streamlit/secrets.toml
