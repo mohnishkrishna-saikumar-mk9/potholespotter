@@ -59,7 +59,7 @@ only for pothole training/evaluation.
 |---|---|---|---|
 | Main training | RDD2022 YOLO | kaggle.com/datasets/sreekaraditya/rdd2022-yolo-crackscan-v2 | 47,420 images, 4 classes, YOLO format, split train/val/test, CC BY-SA 4.0 |
 | India subset | (filter of the above) | — | Indian images only, for the India experiment (see 5.2) |
-| Indian potholes | BharatPotHole | kaggle.com/datasets/surbhisaswatimohanty/bharatpothole | Indian dashcam frames, CC BY-SA 4.0; **format unknown — profile it first** |
+| Indian potholes | BharatPotHole | kaggle.com/datasets/surbhisaswatimohanty/bharatpothole | Indian dashcam frames; YOLO format, 1 class (`pothole` = id 0 → **remap to 3**), some polygon labels → **convert to boxes** (see 3.1) |
 | Test videos | pothole-videos | kaggle.com/datasets/arnavsan7x24/pothole-videos | City and rural pothole videos for the app demo |
 | Own video (later) | Owner's phone/dashcam recording | — | Best demo: "tested on roads in my city" |
 
@@ -72,6 +72,39 @@ images by country, e.g. `India_000123.jpg`). If the Kaggle copy lost the country
 owner before guessing.
 
 Data stays out of git (`data/` is gitignored). The README credits every dataset and licence.
+
+### 3.1 Profiling findings (2026-12-11, `notebooks/01_profile_kaggle.ipynb` on Kaggle)
+
+**RDD2022 YOLO** (`/kaggle/input/datasets/sreekaraditya/rdd2022-yolo-crackscan-v2`)
+- 47,420 images, one YOLO `.txt` per image. Splits: train 32,628 · val 5,757 · test 9,035.
+- `data.yaml` names: `Longitudinal, Transverse, Alligator, Pothole` = IDs 0–3, which **matches Section 2 exactly**,
+  so no remapping is needed.
+- All label lines are 5-value boxes (55,006 boxes in total). There are no polygons and no coords outside 0–1.
+- ⚠️ **The test split has no labels.** All 9,035 test label files are empty, as in the original RDD2022, whose
+  test labels were never released. So we **cannot measure accuracy on `test/`**. Plan: use `val/` as our test set
+  and split a new validation set out of `train/`.
+- 23,653 label files are empty (no damage). That's the 9,035 test files plus 14,618 background images in train/val.
+- **Country is in the file name** (`India_005776.jpg`), so the India split is possible. Images per country (all splits):
+  Japan 13,133 · Norway 10,201 · **India 9,665** · United States 6,005 · China 4,878 (incl. `China_Drone`,
+  `China_MotorBike`) · Czech 3,538.
+- **Class imbalance** (boxes, train + val): longitudinal 26,016 (47%) · transverse 11,830 (22%) ·
+  alligator 10,616 (19%) · **pothole 6,544 (12%, rarest)**. Train: 22,083 / 10,032 / 9,025 / 5,539.
+  Val: 3,933 / 1,798 / 1,591 / 1,005.
+- Image sizes vary: 600×600 is most common, plus 720×720, 640×640, 512×512, and large ~4040×2035 (Norway)
+  photos. YOLO resizes everything to 640, so this is fine.
+
+**BharatPotHole** (`/kaggle/input/datasets/surbhisaswatimohanty/bharatpothole/BharatPotHole/BharatPotHole`)
+- Already YOLO format (a Roboflow export). 7,074 images, all 640×640. Splits: train 5,067 · valid 1,345 · test 662.
+- 1 class, `pothole` = **ID 0, so it must be remapped to our ID 3**.
+- 11,850 box lines (test 1,121 · train 8,519 · valid 2,210) **plus ~370 polygon lines** (9–145 values), which
+  need converting to boxes (min/max of the points). 2,878 images have no potholes.
+- Potholes are small (often ~2–6% of image width) and the frames come from dashcam videos, so neighbouring
+  frames look almost the same. Never mix one video's frames across splits.
+- Licence: `data.yaml` (Roboflow) says **CC BY 4.0**. Credit it in the README.
+
+**pothole-videos** (`/kaggle/input/datasets/arnavsan7x24/pothole-videos`)
+- 3 videos, no labels: `cityRoad_potHoles.mp4` (22 s), `cityRoad_potHoles-side.mp4` (24 s),
+  `ruralRoad_potHoles.mp4` (8 s). All 640×360 at 24–25 fps, so all fit the app's 60 s limit.
 
 ---
 
@@ -229,7 +262,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] LEARNING_NOTES: what object detection is (vs classification), what YOLO is, what transfer learning is
 
 ### Phase 1 — Understand the data
-- [ ] `scripts/profile_dataset.py` run on each dataset; findings written into Section 3
+- [x] `scripts/profile_dataset.py` run on each dataset; findings written into Section 3
 - [ ] Sample images with boxes drawn saved to `docs/samples/`
 - [ ] Decide India split and BharatPotHole conversion (if needed); write + test the conversion
 - [ ] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
