@@ -50,7 +50,10 @@ only for pothole training/evaluation.
 
 ---
 
-## 3. Datasets (already downloaded by the owner)
+## 3. Datasets (used directly on Kaggle — not downloaded)
+
+> Datasets stay on Kaggle and are attached to Kaggle notebooks. Profiling runs in
+> `notebooks/01_profile_kaggle.ipynb`; training in `notebooks/train_kaggle.ipynb`.
 
 | Role | Dataset | Kaggle link | Notes |
 |---|---|---|---|

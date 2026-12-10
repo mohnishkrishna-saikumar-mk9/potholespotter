@@ -23,7 +23,10 @@ every part in interviews. So:
 - **Training runs on Kaggle** (free GPU), not the laptop. Write the training notebook so the owner can
   upload it to Kaggle, attach the datasets, and run all cells. Tell the owner exactly which files to
   download from Kaggle afterwards and where to put them (`models/`, `results/`).
-- Datasets are local in `data/` (gitignored). Ask the owner for the exact folder names if unsure.
+- **Datasets live on Kaggle, not the laptop.** All profiling, training and evaluation run in Kaggle
+  notebooks with the datasets attached (Add Input / `kagglehub`), so nothing is downloaded. Only small
+  outputs come back to the repo (`best.pt`, results, sample images). Exception: the small
+  pothole-videos clips may be downloaded to `data/` (gitignored) for testing the app locally.
 - App: `streamlit run app/streamlit_app.py`
 
 ## Rules
