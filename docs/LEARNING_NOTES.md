@@ -59,3 +59,75 @@ Plain-English notes, one section per phase, plus likely interview questions.
 5. **Q: Why YOLO nano instead of a bigger model?**
    A: The app runs on a CPU and must handle an image in under 1 s. Nano is the fastest. I can compare
    it with the small model if time allows, to see the accuracy-vs-speed trade-off.
+
+---
+
+## Phase 1 — Understand the data
+
+### 1. YOLO label format
+- Every image `x.jpg` has a text file `x.txt` with **one line per object**:
+  `class_id  x_center  y_center  width  height`
+- The 4 numbers are **normalised**, meaning they are fractions of the image size (0–1), not pixels. Example:
+  `3 0.5 0.5 0.3 0.2` in a 640×480 image is a pothole centred at (320, 240), 192 px wide and 96 px tall.
+  Because the numbers are fractions, the label stays correct when YOLO resizes the image to 640.
+- **Empty `.txt` file = "no damage in this image".** These *background* images are useful: they teach the
+  model *not* to fire on clean road, shadows or road markings.
+- Images go in `.../images/`, labels in `.../labels/`. YOLO finds the label by swapping that folder name.
+- Other formats exist. **Pascal VOC** uses one `.xml` per image with pixel corners (xmin, ymin, xmax, ymax).
+  **COCO** uses one big `.json`. **Polygons** (`class x1 y1 x2 y2 ...`) trace the outline, which is used for
+  segmentation. BharatPotHole had ~370 polygon lines; we turned each into the **smallest box around its
+  points** (min/max of x and y).
+
+### 2. Why we profiled first (what it caught)
+- **Class IDs differ between datasets.** BharatPotHole calls pothole `0`, but our `0` is longitudinal crack.
+  Without remapping, the model would learn "potholes are cracks", and nothing would crash to warn us.
+- **RDD2022's test split has no labels.** All 9,035 test label files are empty, because the original
+  competition kept them secret. Evaluating there would report "0 boxes found, 0 missed", which is
+  meaningless. So we use the labelled `val/` as our **test set** and cut a new 10% validation set from
+  `train/` with a fixed seed.
+- **The country is in the file name** (`India_005776.jpg`), so the India-only experiment is possible.
+
+### 3. Train / validation / test: three different jobs
+- **Train**: the model learns from these.
+- **Validation**: checked after every epoch to pick the best epoch and decide early stopping. Because we
+  make choices based on it, it is slightly "used up".
+- **Test**: touched **once at the end** to report the final number. It must never influence training.
+- **Data leakage** means test images (or near-copies) end up in training. Scores then look great but lie.
+  Example risk: BharatPotHole frames come from videos, and frame 21 and frame 22 look almost the same. We
+  only *evaluate* on BharatPotHole, so it doesn't affect us, but if we ever trained on it we would have to
+  split by video, not by frame.
+
+### 4. Class imbalance
+- RDD2022 boxes (train + val): longitudinal **47%**, transverse 22%, alligator 19%, **pothole only 12%**.
+- The model sees four times more longitudinal cracks than potholes, so it gets more practice on them.
+  Rare classes usually get **lower recall** (the model misses them more often).
+- That's why we report **mAP per class**, not just the average: a good overall number can hide a weak
+  pothole score. Possible fixes later: more pothole data (e.g. BharatPotHole), augmentation, or class
+  weights. First we measure.
+
+### 5. Domain shift
+- RDD2022 USA images are **Google Street View**, Norway images are huge 4040×2035 photos, and India images
+  are dusty roads. BharatPotHole is a **fisheye dashcam** with reflections and **water-filled** potholes.
+- A model trained on one "look" can fail on another even if the object is the same. Run B (all countries)
+  vs Run A (India only) and Run C (BharatPotHole) measure exactly this.
+
+### Interview questions
+1. **Q: What does a YOLO label line contain?**
+   A: `class x_center y_center width height`, with the coordinates normalised to 0–1 by image width/height.
+   One line per object, and an empty file means a background image.
+2. **Q: How did you combine datasets with different class IDs?**
+   A: I profiled each one first and found BharatPotHole used ID 0 for pothole, while 0 is a crack in my
+   scheme. I wrote a converter that remaps 0 → 3, turns polygon labels into bounding boxes, and skips any
+   unexpected class instead of guessing. It has unit tests that check exact output lines.
+3. **Q: RDD2022 has a test split. Why didn't you use it?**
+   A: Profiling showed all 9,035 test labels were empty, because the original competition never released
+   them. Scoring there would be meaningless, so I used the labelled validation split as my test set and
+   carved a new seeded validation set out of training.
+4. **Q: Your dataset is imbalanced. How do you deal with it?**
+   A: Potholes are only 12% of boxes. I report per-class mAP so the weak class can't hide behind the
+   average. If pothole recall is low, I'd add pothole-rich data, use augmentation, or reweight, and then
+   measure whether it actually helped.
+5. **Q: What is data leakage, and where could it happen in your project?**
+   A: When test data, or near-duplicates of it, gets into training, so the scores are inflated.
+   Consecutive dashcam frames are near-duplicates, so splits must be made per video, not per frame. My
+   splits are fixed-seed and disjoint, and a unit test checks that.

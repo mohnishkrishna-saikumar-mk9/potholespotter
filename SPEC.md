@@ -198,6 +198,11 @@ pothole-spotter/
 | B | All countries | India test images | Does extra data from other countries help Indian roads? |
 | C | Best of A/B | BharatPotHole (pothole class only) | Does it work on different Indian dashcam footage? |
 
+**Test sets (decided in Phase 1, see 3.1):** RDD2022 `test/` has no labels, so "India test images" = the India
+images in the labelled `val/` split (`india_test.txt` from `scripts/make_india_split.py`). Training uses
+`train/` split 90/10 (seed 42) into train/val; the India-only lists are subsets of that same split. Run C
+uses BharatPotHole after `scripts/convert_bharatpothole.py` (pothole 0 → 3, polygons → boxes).
+
 Report: **mAP@0.5 per class and overall**, precision, recall, and inference time per image (CPU) in
 `results/experiments.md`. Write 3–5 sentences of findings in plain English.
 
@@ -272,8 +277,8 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 ### Phase 1 — Understand the data
 - [x] `scripts/profile_dataset.py` run on each dataset; findings written into Section 3
 - [x] Sample images with boxes drawn saved to `docs/samples/`
-- [ ] Decide India split and BharatPotHole conversion (if needed); write + test the conversion
-- [ ] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
+- [x] Decide India split and BharatPotHole conversion (if needed); write + test the conversion
+- [x] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
 
 ### Phase 2 — First model (baseline)
 - [ ] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
