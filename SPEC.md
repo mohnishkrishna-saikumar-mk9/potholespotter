@@ -102,6 +102,14 @@ Data stays out of git (`data/` is gitignored). The README credits every dataset 
   frames look almost the same. Never mix one video's frames across splits.
 - Licence: `data.yaml` (Roboflow) says **CC BY 4.0**. Credit it in the README.
 
+**Visual check** (`docs/samples/`, 5 images per dataset with ground-truth boxes): the boxes sit on real damage,
+and the class IDs match the visible damage, so the labels look correct.
+- RDD2022 United States images are Google Street View photos (watermarked), a different viewpoint from a dashcam.
+  The India images show faded, dusty roads where potholes are hard to see.
+- BharatPotHole: fisheye dashcam with windshield reflections, water-filled potholes and many tiny far-away
+  boxes. The frames look horizontally squeezed into 640×640 (Roboflow "stretch" resize). This is a real
+  domain shift from RDD2022, which makes Run C a fair test.
+
 **pothole-videos** (`/kaggle/input/datasets/arnavsan7x24/pothole-videos`)
 - 3 videos, no labels: `cityRoad_potHoles.mp4` (22 s), `cityRoad_potHoles-side.mp4` (24 s),
   `ruralRoad_potHoles.mp4` (8 s). All 640×360 at 24–25 fps, so all fit the app's 60 s limit.
@@ -263,7 +271,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 
 ### Phase 1 — Understand the data
 - [x] `scripts/profile_dataset.py` run on each dataset; findings written into Section 3
-- [ ] Sample images with boxes drawn saved to `docs/samples/`
+- [x] Sample images with boxes drawn saved to `docs/samples/`
 - [ ] Decide India split and BharatPotHole conversion (if needed); write + test the conversion
 - [ ] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
 

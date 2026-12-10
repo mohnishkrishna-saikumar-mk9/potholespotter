@@ -1,0 +1,54 @@
+===== DATASET: bharatpothole =====
+root: /kaggle/input/datasets/surbhisaswatimohanty/bharatpothole
+
+## Folder tree
+bharatpothole/  (0 files)
+  BharatPotHole/  (0 files)
+    BharatPotHole/  (3 files)
+      test/  (0 files)
+      train/  (1 files)
+      valid/  (1 files)
+
+## File types
+  .txt: 7076, .jpg: 7074, .cache: 2, .yaml: 1
+
+## YAML config files (class names live here)
+--- data.yaml ---
+  train: ../train/images
+  val: ../valid/images
+  test: ../test/images
+  
+  nc: 1
+  names: ['pothole']
+  
+  roboflow:
+    workspace: yolo-ewrwa
+    project: dashcam-mg6en
+    version: 14
+    license: CC BY 4.0
+    url: https://universe.roboflow.com/yolo-ewrwa/dashcam-mg6en/dataset/14
+
+## Images: 7074
+  per split: {'test': 662, 'train': 5067, 'valid': 1345}
+  filename prefixes (top 15): {'signal-2025-06-26-111944': 354, '20250528094319': 336, '20250525135447': 252, '20250528095119': 220, 'signal-2025-06-25-183557': 208, '20250528094919': 200, '20250525121700': 164, '20250530165658': 159, '20250524114752': 144, '20250528093819': 128, '20250528110923': 120, '20250530153209': 117, '20250626065234': 101, '20250506181323': 100, '20250506181523': 100}
+  sample names: 20250501091922_0060_frame_00021_jpg.rf.5b0c19144874e900e7127b3da0cd04c4.jpg, 20250501101739_0060_frame_00005_jpg.rf.11567ee1bab6977e27d5b1d0580d1313.jpg, 20250506182923_0060_frame_00036_jpg.rf.75ec0ed68fd4f4bcc2719231396987be.jpg, 20250523183311_0060_frame_00014_jpg.rf.2a4a6c177c9738871fb25dad7d5fc395.jpg, 20250525121700_0060_frame_00054_jpg.rf.fad2b6fe9e768f58bdab95bfd923cdae.jpg, 20250527113441_0060_frame_00098_jpg.rf.0011a05f815f72d6162a92f109210cf5.jpg, 20250528110923_0060_frame_00007_jpg.rf.d68598c6d1455e09950a99036e88cfd5.jpg, 20250530165458_0060_frame_00056_jpg.rf.bb0e0e71209ffde6fbe9e6ac3976175d.jpg, signal-2025-06-26-111944_frame_00032_jpg.rf.ccd2e8f72a18154094eb9f6380d3efe0.jpg, 20250525122500_0060_frame_00090_jpg.rf.ffbd45fd29de42173eee424bf5988097.jpg
+  image sizes (WxH, from 500 random images): {'640x640': 500}
+
+## YOLO .txt labels
+  label files: 7074, empty (no boxes): 2878
+  values per line (5 = box, more = polygon): {5: 11850, 9: 14, 13: 46, 23: 21, 19: 35, 91: 1, 15: 46, 25: 8, 17: 30, 59: 4, 11: 42, 21: 37, 27: 8, 37: 5, 29: 6, 43: 4, 33: 9, 51: 2, 71: 3, 53: 3, 65: 3, 69: 1, 57: 4, 41: 5, 39: 6, 145: 1, 111: 1, 127: 1, 35: 6, 55: 2, 31: 4, 81: 1, 61: 1, 113: 1, 67: 1, 45: 4, 77: 1, 49: 1, 47: 2, 75: 1}
+  boxes with coords outside 0-1: 0
+  [test] boxes per class id: {0: 1121}
+  [train] boxes per class id: {0: 8519}
+  [valid] boxes per class id: {0: 2210}
+  [all] boxes per class id: {0: 11850}
+  sample lines:
+    20250503174629_0060_frame_00078_jpg.rf.c4f995bc5d5544b33dfc606afe1cd6f0.txt: 0 0.63984375 0.7546875 0.0328125 0.01953125
+    20250506175823_0060_frame_00001_jpg.rf.b3592a1188a22cfb36756376db2ab53e.txt: 0 0.54921875 0.696875 0.03046875 0.01953125
+    20250506181223_0060_frame_00056_jpg.rf.33950d7fcbbcd070c5983e71c54ec338.txt: 0 0.5984375 0.7 0.01875 0.025
+    20250506181223_0060_frame_00056_jpg.rf.33950d7fcbbcd070c5983e71c54ec338.txt: 0 0.7875 0.6859375 0.0375 0.01875
+    20250506181223_0060_frame_00056_jpg.rf.33950d7fcbbcd070c5983e71c54ec338.txt: 0 0.44765625 0.7 0.06640625 0.0171875
+  images with no label file: 0
+
+## Sample images with boxes
+  saved 5 images with boxes to /kaggle/working/profile/bharatpothole

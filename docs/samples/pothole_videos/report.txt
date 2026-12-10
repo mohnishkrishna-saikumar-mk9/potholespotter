@@ -1,0 +1,24 @@
+===== DATASET: pothole_videos =====
+root: /kaggle/input/datasets/arnavsan7x24/pothole-videos
+
+## Folder tree
+pothole-videos/  (4 files)
+
+## File types
+  .mp4: 3, .yaml: 1
+
+## YAML config files (class names live here)
+--- data.yaml ---
+  predict: ../../../input/pothole-videos
+  
+  nc: 1
+  names: ['Pothole']
+  
+
+## Images: 0
+  per split: {}
+
+## Videos: 3
+  cityRoad_potHoles-side.mp4: 640x360, 25.0 fps, 608 frames (24 s), 4.6 MB
+  cityRoad_potHoles.mp4: 640x360, 24.0 fps, 525 frames (22 s), 4.2 MB
+  ruralRoad_potHoles.mp4: 640x360, 25.0 fps, 202 frames (8 s), 1.5 MB

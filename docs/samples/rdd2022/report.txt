@@ -1,0 +1,58 @@
+===== DATASET: rdd2022 =====
+root: /kaggle/input/datasets/sreekaraditya/rdd2022-yolo-crackscan-v2
+
+## Folder tree
+rdd2022-yolo-crackscan-v2/  (1 files)
+  test/  (1 files)
+    images/  (9035 files)
+    labels/  (9035 files)
+  train/  (1 files)
+    images/  (32628 files)
+    labels/  (32628 files)
+  val/  (1 files)
+    images/  (5757 files)
+    labels/  (5757 files)
+
+## File types
+  .jpg: 47420, .txt: 47420, .cache: 3, .yaml: 1
+
+## YAML config files (class names live here)
+--- data.yaml ---
+  # RDD2022 Dataset
+  path: .
+  train: train/images
+  val:   val/images
+  test:  test/images
+  
+  nc: 4
+  names: ['Longitudinal', 'Transverse', 'Alligator', 'Pothole']
+  
+  # Class mapping from RDD2022:
+  # 0: Longitudinal (D00)
+  # 1: Transverse   (D10)
+  # 2: Alligator    (D20)
+  # 3: Pothole      (D40)
+
+## Images: 47420
+  per split: {'test': 9035, 'train': 32628, 'val': 5757}
+  filename prefixes (top 15): {'Japan': 13133, 'Norway': 10201, 'India': 9665, 'United': 6005, 'China': 4878, 'Czech': 3538}
+  sample names: China_MotorBike_001977.jpg, Japan_007889.jpg, China_Drone_000521.jpg, Czech_002176.jpg, India_005776.jpg, Japan_002984.jpg, Japan_009913.jpg, Norway_003006.jpg, United_States_000394.jpg, Czech_003300.jpg
+  image sizes (WxH, from 500 random images): {'600x600': 172, '720x720': 109, '640x640': 58, '512x512': 52, '4040x2035': 48, '3643x2041': 43, '3650x2044': 14, '1024x1024': 3, '540x540': 1}
+
+## YOLO .txt labels
+  label files: 47420, empty (no boxes): 23653
+  values per line (5 = box, more = polygon): {5: 55006}
+  boxes with coords outside 0-1: 0
+  [train] boxes per class id: {0: 22083, 1: 10032, 2: 9025, 3: 5539}
+  [val] boxes per class id: {0: 3933, 1: 1798, 2: 1591, 3: 1005}
+  [all] boxes per class id: {0: 26016, 1: 11830, 2: 10616, 3: 6544}
+  sample lines:
+    China_Drone_000000.txt: 1 0.696289 0.447266 0.130859 0.062500
+    China_Drone_000002.txt: 0 0.078125 0.708008 0.109375 0.580078
+    China_Drone_000002.txt: 0 0.167969 0.208008 0.101562 0.412109
+    China_Drone_000003.txt: 1 0.208008 0.933594 0.380859 0.042969
+    China_Drone_000003.txt: 1 0.694336 0.638672 0.611328 0.089844
+  images with no label file: 0
+
+## Sample images with boxes
+  saved 5 images with boxes to /kaggle/working/profile/rdd2022
