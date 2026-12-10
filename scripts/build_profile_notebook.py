@@ -4,21 +4,7 @@ Why: Kaggle can't see our repo, so the notebook carries a copy of the script (%%
 Generating it means the notebook copy can never drift from the real script.
 Re-run after editing profile_dataset.py:   python scripts/build_profile_notebook.py
 """
-import json
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-script = (ROOT / "scripts" / "profile_dataset.py").read_text(encoding="utf-8")
-
-
-def md(text: str) -> dict:
-    return {"cell_type": "markdown", "metadata": {}, "source": text.strip().splitlines(keepends=True)}
-
-
-def code(text: str) -> dict:
-    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
-            "source": text.strip().splitlines(keepends=True)}
-
+from notebook_cells import code, md, save_notebook, writefile
 
 cells = [
     md("""
@@ -53,7 +39,7 @@ N_SAMPLES = 5                     # images with boxes drawn, per dataset
 This is an exact copy of `scripts/profile_dataset.py` from the repo (generated automatically).
 It counts files, reads labels, counts boxes per class, checks image sizes and draws boxes on samples.
 """),
-    code("%%writefile profile_dataset.py\n" + script),
+    writefile("profile_dataset.py"),
     md("""
 ## 3. Find where Kaggle mounted each dataset
 Attached datasets appear read-only under `/kaggle/input/`, so nothing is downloaded. The exact sub-folder
@@ -108,13 +94,4 @@ print("Done -> /kaggle/working/profile.zip")
 """),
 ]
 
-nb = {
-    "cells": cells,
-    "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-                 "language_info": {"name": "python"}},
-    "nbformat": 4,
-    "nbformat_minor": 5,
-}
-out = ROOT / "notebooks" / "01_profile_kaggle.ipynb"
-out.write_text(json.dumps(nb, indent=1), encoding="utf-8")
-print("wrote", out)
+save_notebook(cells, "01_profile_kaggle.ipynb")
