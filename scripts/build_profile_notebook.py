@@ -80,18 +80,18 @@ for key, p in paths.items():
 Look for: class names in `data.yaml`, **boxes per class** (which damage is rare?), and **filename
 prefixes**. If they show `India`, `Japan`, ..., we can build the India-only split.
 """),
-    code('!python profile_dataset.py "{paths[\'rdd2022\']}" --name rdd2022 --out {OUT}/rdd2022 --samples {N_SAMPLES}'),
+    code('!python -u profile_dataset.py "{paths[\'rdd2022\']}" --name rdd2022 --out {OUT}/rdd2022 --samples {N_SAMPLES}'),
     md("""
 ## 5. Profile BharatPotHole (Indian dashcam potholes)
 Its label format is **unknown**. This tells us if it's YOLO `.txt`, Pascal VOC `.xml` or COCO `.json`,
 and what the class is called, so we know whether to convert it.
 """),
-    code('!python profile_dataset.py "{paths[\'bharatpothole\']}" --name bharatpothole --out {OUT}/bharatpothole --samples {N_SAMPLES}'),
+    code('!python -u profile_dataset.py "{paths[\'bharatpothole\']}" --name bharatpothole --out {OUT}/bharatpothole --samples {N_SAMPLES}'),
     md("""
 ## 6. Profile pothole-videos (app demo clips)
 We only need the resolution, fps and length here. The app limits videos to 60 s.
 """),
-    code('!python profile_dataset.py "{paths[\'pothole_videos\']}" --name pothole_videos --out {OUT}/pothole_videos'),
+    code('!python -u profile_dataset.py "{paths[\'pothole_videos\']}" --name pothole_videos --out {OUT}/pothole_videos'),
     md("""
 ## 7. Zip the results for download
 """),

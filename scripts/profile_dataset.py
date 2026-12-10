@@ -15,7 +15,9 @@ import json
 import random
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Callable, Iterator, TypeVar
 
 import cv2
 import yaml
@@ -24,14 +26,30 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv"}
 SPLIT_NAMES = {"train", "val", "valid", "validation", "test"}
 SEED = 42  # fixed so the same sample images are picked every run
+READ_THREADS = 32  # Kaggle's dataset disk is a network drive: slow per file, fast in parallel
 
 _report: list[str] = []
+T = TypeVar("T")
+R = TypeVar("R")
 
 
 def log(text: str = "") -> None:
     """Print and remember the line, so the whole report can be saved to report.txt at the end."""
-    print(text)
+    print(text, flush=True)  # flush: show output live in the notebook, not all at the end
     _report.append(text)
+
+
+def read_many(func: Callable[[T], R], items: list[T], what: str) -> Iterator[R]:
+    """Apply func to every item using many threads, printing progress every 5000 items.
+
+    Reading 47K tiny files one by one over a network disk takes ~30 min; in parallel, ~1-2 min.
+    Results come back in the same order as items.
+    """
+    with ThreadPoolExecutor(READ_THREADS) as pool:
+        for i, result in enumerate(pool.map(func, items), 1):
+            if i % 5000 == 0 or i == len(items):
+                print(f"  ...read {i}/{len(items)} {what}", flush=True)  # progress only, not in report
+            yield result
 
 
 # ---------- label parsing (small pure functions, unit-tested) ----------
@@ -130,8 +148,9 @@ def profile_yolo(labels: list[Path], root: Path) -> None:
     values_per_line: Counter = Counter()
     empty_files = bad_coords = 0
     samples: list[str] = []
-    for lf in labels:
-        lines = [ln for ln in lf.read_text(errors="replace").splitlines() if ln.strip()]
+    texts = read_many(lambda p: p.read_text(errors="replace"), labels, "label files")
+    for lf, text in zip(labels, texts):
+        lines = [ln for ln in text.splitlines() if ln.strip()]
         if not lines:
             empty_files += 1  # an image with no damage: valid "background" example
         for ln in lines:
@@ -161,11 +180,14 @@ def profile_yolo(labels: list[Path], root: Path) -> None:
 def profile_voc(xmls: list[Path], root: Path) -> None:
     per_split: dict[str, Counter] = defaultdict(Counter)
     samples: list[str] = []
-    for x in xmls:
+
+    def safe_read(x: Path) -> list[tuple[str, int, int, int, int]]:
         try:
-            boxes = read_voc(x)
+            return read_voc(x)
         except ET.ParseError:
-            continue  # not a VOC file
+            return []  # not a VOC file
+
+    for x, boxes in zip(xmls, read_many(safe_read, xmls, "xml files")):
         for name, *coords in boxes:
             per_split[split_of(x, root)][name] += 1
             if len(samples) < 5:
