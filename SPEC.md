@@ -222,7 +222,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 
 ### Phase 0 — Setup
 - [x] Folder structure, `.gitignore`, `requirements.txt`, empty `src/` modules with docstrings
-- [ ] `git init`, first commit
+- [x] `git init`, first commit
 - [x] LEARNING_NOTES: what object detection is (vs classification), what YOLO is, what transfer learning is
 
 ### Phase 1 — Understand the data
