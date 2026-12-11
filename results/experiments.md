@@ -150,7 +150,7 @@ Only the pothole row is meaningful here.
 2. **The two models make different kinds of mistakes**: A finds more damage (recall 0.425 vs 0.343) but raises more
    false alarms (precision 0.342 vs 0.416).
 3. **An India-only model does not generalise**: on the all-country test A drops to mAP50 0.138, while B gets 0.571.
-   B is the better general model and is the one the app uses (`models/best.pt`).
+   B is the better general model and is the shipped model (`models/best.pt`).
 4. **Neither model works on a different Indian dataset** (Run C, mAP50 ≤ 0.025). A good score on one test set does
    not mean the model works on any Indian road; a real deployment would need training data from its own camera.
 5. **Run A overfits after about epoch 35–40** (val loss rises, train loss falls). Early stopping with a smaller
@@ -171,7 +171,7 @@ transverse 0/8) with 165 false alarms. 20 worst images, grouped by reason (detai
 | Small / far damage | 1 |
 | Motion blur | 1 |
 
-## App test on the pothole-videos clips (Run B model, CPU, every 5th frame)
+## Video test on the pothole-videos clips (Run B model, CPU, every 5th frame)
 
 | clip | length | frames checked | frames with a box (conf 0.35) | boxes (conf 0.35) | frames with a box (conf 0.15) | video score |
 |---|---|---|---|---|---|---|
@@ -179,9 +179,9 @@ transverse 0/8) with 165 false alarms. 20 worst images, grouped by reason (detai
 | `cityRoad_potHoles-side.mp4` (camera low, beside the wheel) | 24.3 s | 122 | 1 | 1 pothole | 4 | 99.9 Good |
 | `ruralRoad_potHoles.mp4` (high view, road full of water-filled potholes) | 8.1 s | 41 | 1 | 1 pothole | 18 (30 pothole boxes) | 99.8 Good |
 
-- Model: `models/best.pt` (Run B), the app's defaults: confidence 0.35, every 5th frame, CPU.
-- **The app works end to end**: upload, processing, annotated WebM video that plays in the browser, score, CSV,
-  damage-over-time chart. The app's numbers matched a separate script run exactly (23 boxes in 105 frames).
+- Model: `models/best.pt` (Run B), default settings: confidence 0.35, every 5th frame, CPU.
+- The video pipeline works end to end (annotated WebM video, score, CSV); the numbers were checked twice
+  (23 boxes in 105 frames on the city clip). (The Streamlit UI used for this test was later removed.)
 - **The detector mostly misses the damage in these clips.** The rural road is plainly wrecked, yet the model
   finds 1 pothole in 41 checked frames and the road scores **99.8 "Good"**. Lowering the confidence to 0.15 finds
   far more (30 pothole boxes), so the model "sees" something but is not confident.

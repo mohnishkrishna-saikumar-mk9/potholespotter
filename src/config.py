@@ -40,8 +40,6 @@ MODEL_PATH = "models/best.pt"
 # and potholes covering a third of the frame (damage 1.0) bring the score to 0.
 DAMAGE_SCALE = 100.0
 
-# Score bands: (lowest score in band, label, colour for the UI)
+# Score bands: (lowest score in band, label, colour)
 SCORE_BANDS = [(80, "Good", "green"), (50, "Fair", "orange"), (0, "Poor", "red")]
 
-# Public repo link shown on the About page (fill in after pushing to GitHub).
-GITHUB_URL = ""

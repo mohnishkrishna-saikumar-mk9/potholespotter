@@ -295,14 +295,18 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] `detector.py`, `scoring.py`, `report.py`, `video.py` + tests
 - [x] Command-line check: `python -m src.detector path/to/image.jpg` prints detections
 
-### Phase 5 — UI
+### Phase 5 — UI (built and tested, later removed by the owner; see Phase 6)
 - [x] Streamlit app with the 4 pages in Section 6
 - [x] Tested with the pothole-videos clips; screenshots in `docs/screenshots/`
 
 ### Phase 6 — Ship it
-- [ ] Deploy (Hugging Face Spaces or Streamlit Cloud); live link in README
-- [ ] Demo GIF; README complete (Section 9)
-- [ ] Record 1–2 minutes of the owner's own road video and add it to the demo (optional but strong)
+> **Owner decision (2026-12-12): model-only repository, no UI and no live deployment.** The Streamlit app (Phase 5)
+> was built and tested, then removed. Free hosting was also an obstacle: Hugging Face now requires PRO for
+> Docker/Gradio Spaces. Instead the repo shows the Kaggle notebooks, how the pipeline works, and the results with images.
+- [x] Public GitHub repo with model, Kaggle notebooks, results and README
+- [x] README complete: how it works, Kaggle code, results with images, findings, usage (CLI + Python)
+- [x] Command-line tools instead of the UI: `python -m src.detector` (image), `python -m src.video` (video)
+- [ ] Record 1–2 minutes of the owner's own road video and run it through `src.video` (optional but strong)
 
 ### Phase 7 — Optional: make it fast (bridge to MLOps / edge roles)
 - [ ] Export to ONNX; INT8 quantization; table of size / speed / accuracy (PyTorch vs ONNX vs INT8)

@@ -1,4 +1,0 @@
-# Same versions as tested on the laptop (torch is installed separately in the Dockerfile, CPU build).
-ultralytics==8.4.233
-streamlit==1.68.0
-pandas==3.1.2

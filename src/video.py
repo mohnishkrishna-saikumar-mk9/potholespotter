@@ -90,3 +90,42 @@ def process_video(model, in_path: str | Path, out_path: str | Path,
     writer.release()
     result.n_frames = i  # the real count; the header's count can be slightly off
     return result
+
+
+def main() -> None:
+    import argparse
+
+    from src.config import MODEL_PATH
+    from src.detector import load_model
+    from src.report import count_by_class, to_csv, to_rows
+    from src.scoring import band
+
+    p = argparse.ArgumentParser(description="Detect road damage in a video and write an annotated copy.")
+    p.add_argument("video")
+    p.add_argument("--out", help="annotated video path (.webm); default: <video>_boxes.webm next to the input")
+    p.add_argument("--csv", help="optional path for the per-detection CSV report")
+    p.add_argument("--weights", default=MODEL_PATH)
+    p.add_argument("--conf", type=float, default=DEFAULT_CONFIDENCE)
+    p.add_argument("--step", type=int, default=DEFAULT_FRAME_STEP, help="run the model on every Nth frame")
+    p.add_argument("--max-seconds", type=float, default=MAX_VIDEO_SECONDS)
+    args = p.parse_args()
+
+    src_path = Path(args.video)
+    out = Path(args.out) if args.out else src_path.with_name(src_path.stem + "_boxes" + OUTPUT_SUFFIX)
+    model = load_model(args.weights)
+    r = process_video(model, src_path, out, args.conf, args.step, args.max_seconds,
+                      progress=lambda f: print(f"\r{f:5.0%}", end="", flush=True))
+    print()
+    dets = r.all_detections
+    with_boxes = sum(1 for _, d in r.frames if d)
+    print(f"{len(r.frames)} frames checked (every {args.step}th of {r.n_frames}), {with_boxes} with at least one box")
+    print("detections per class (same damage seen in several frames counts each time):", count_by_class(dets))
+    print(f"Road health score (average over checked frames): {r.score:.1f} ({band(r.score)[0]})")
+    print("saved", r.output_path)
+    if args.csv:
+        Path(args.csv).write_text(to_csv(to_rows(r.frames)), encoding="utf-8")
+        print("saved", args.csv)
+
+
+if __name__ == "__main__":
+    main()

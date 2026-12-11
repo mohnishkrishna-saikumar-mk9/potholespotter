@@ -1,6 +1,6 @@
 # CLAUDE.md — PotholeSpotter
 
-Road-damage detection app (YOLO model + Streamlit UI). Portfolio project for a B.Tech CS student
+Road-damage detection with a YOLO model (model-only repo; the Streamlit UI was removed by the owner's choice). Portfolio project for a B.Tech CS student
 targeting Computer Vision / ML Robotics and MLOps roles.
 
 **Read `SPEC.md` fully before any work. Build phase by phase (SPEC Section 10).**
@@ -27,7 +27,7 @@ every part in interviews. So:
   notebooks with the datasets attached (Add Input / `kagglehub`), so nothing is downloaded. Only small
   outputs come back to the repo (`best.pt`, results, sample images). Exception: the small
   pothole-videos clips may be downloaded to `data/` (gitignored) for testing the app locally.
-- App: `streamlit run app/streamlit_app.py`
+- Use the model: `python -m src.detector image.jpg` / `python -m src.video clip.mp4`
 
 ## Rules
 - **Profile every dataset before using it** (SPEC Section 3). Never guess a label format or class mapping.
