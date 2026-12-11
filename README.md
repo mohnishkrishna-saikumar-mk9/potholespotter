@@ -154,6 +154,12 @@ In 4 images some "false alarms" look like real damage that was never labelled.
 *A clear miss: one pothole box on a badly damaged rural road. The clips are stock footage (iStock watermark) from
 the Kaggle `pothole-videos` dataset, shown here only as test results.*
 
+**After fine-tuning (Run D2)**, the same rural clip: potholes found in **41 of 41** checked frames (209 boxes,
+Run B: 1), and every box on the frame below is a real water-filled pothole. The score is still too kind
+(84.6 "Good" at conf 0.35, 66.7 "Fair" at 0.15), and dry or far potholes are still missed.
+
+<img src="docs/screenshots/video_rural_B_vs_D2.jpg" width="560" alt="Same rural frame: Run B no boxes, Run D2 six pothole boxes">
+
 ### Findings
 1. **Extra data from other countries did not help on Indian roads.** India-only (A) 0.373 vs all-countries (B)
    0.370 mAP50 on the same India test: a tie. A finds more (recall 0.425 vs 0.343) but raises more false alarms

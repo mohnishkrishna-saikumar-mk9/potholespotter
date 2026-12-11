@@ -305,3 +305,27 @@ with 8 boxes this class says nothing.)
    directly; the fair comparison is Run B vs D2 on the same new test (0.028 → 0.206).
 5. **Not checked yet:** the all-country RDD2022 test, and the pothole-videos clips. Both are needed before
    replacing `models/best.pt` (Run B) with D2.
+
+### Video test: Run B vs Run D2 on the pothole-videos clips (CPU, every 5th frame)
+
+| clip | model | frames with a box (conf 0.35) | boxes (conf 0.35) | score (0.35) | frames with a box (0.15) | score (0.15) |
+|---|---|---|---|---|---|---|
+| city dashcam (105 checked) | B | 23 | 23 (17 alligator, 5 longitudinal, 1 pothole) | 98.7 | 40 | 97.8 |
+| | **D2** | 18 | 18 (10 alligator, 6 longitudinal, 2 pothole) | 99.1 | 36 | 98.2 |
+| camera beside the wheel (122 checked) | B | 1 | 1 pothole | 99.9 | 4 | 99.1 |
+| | **D2** | 5 | 5 pothole | 99.7 | 16 | 99.4 |
+| rural road, water-filled potholes (41 checked) | B | 1 | 1 pothole | 99.8 Good | 18 | 95.9 Good |
+| | **D2** | **41** | **209 pothole** | **84.6 Good** | 41 (607 boxes) | **66.7 Fair** |
+
+![Run B vs Run D2, same rural frame](../docs/screenshots/video_rural_B_vs_D2.jpg)
+
+- **The rural road failure is largely fixed.** Run B found 1 pothole box in 41 checked frames; D2 finds potholes
+  in **every** checked frame (209 boxes). On the frame above, all 6 D2 boxes are real water-filled potholes and
+  Run B has none. Many dry and far potholes are still missed.
+- **The score is still too kind.** 84.6 is still "Good" at conf 0.35 for a plainly wrecked road; at 0.15 it
+  becomes 66.7 "Fair". The score only counts box area, and boxes cover a small part of the frame. Picking the
+  threshold properly (on validation, SPEC Phase 8) and the "uncertain" warning are still to do.
+- **Slightly fewer crack boxes** on the city clip (alligator 17 → 10). No crack labels exist for these clips, so
+  whether those were real cracks is not known; the India test (alligator mAP50 0.589 → 0.594) says crack
+  detection did not get worse on labelled data.
+- Not checked for D2: the all-country RDD2022 test (Run B 0.571). D2 was only tested on India + BharatPotHole.

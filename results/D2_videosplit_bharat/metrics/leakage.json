@@ -1,0 +1,19 @@
+{
+  "split": "by_video",
+  "before": {
+    "videos_test": 93,
+    "videos_train": 153,
+    "videos_valid": 112,
+    "shared_test_train": 89,
+    "shared_test_valid": 85,
+    "shared_train_valid": 107
+  },
+  "after": {
+    "videos_test": 25,
+    "videos_train": 113,
+    "videos_valid": 24,
+    "shared_test_train": 0,
+    "shared_test_valid": 0,
+    "shared_train_valid": 0
+  }
+}
