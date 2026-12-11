@@ -34,3 +34,11 @@ MAX_VIDEO_SECONDS = 60
 
 # Where the app looks for trained weights (downloaded from Kaggle in Phase 2).
 MODEL_PATH = "models/best.pt"
+
+# Road health score (SPEC 6.1): score = 100 - DAMAGE_SCALE * damage.
+# 100 means one pothole covering 10% of the frame (damage 3 x 0.10 = 0.3) costs 30 points,
+# and potholes covering a third of the frame (damage 1.0) bring the score to 0.
+DAMAGE_SCALE = 100.0
+
+# Score bands: (lowest score in band, label, colour for the UI)
+SCORE_BANDS = [(80, "Good", "green"), (50, "Fair", "orange"), (0, "Poor", "red")]
