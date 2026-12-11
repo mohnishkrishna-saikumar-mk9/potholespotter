@@ -14,6 +14,10 @@ Run D found 89 of the 93 official test videos also in train, leaving only 395 cl
 frame is used and no video is in two splits. That makes a new test set, so Run B is measured on it too
 ("eval_run_b"), giving a fair before/after on the same images.
 
+Run D2 kept India well but forgot other countries (all-country mAP50 0.571 -> 0.467), because every replay
+image was Indian. Config "replay_from": "all" (Run D3) samples the replay images from ALL countries' training
+images instead, and "eval_all_test" adds the all-country test to the same run.
+
 Needs as Kaggle inputs: RDD2022 YOLO, BharatPotHole, and the Run B notebook output (for B's best.pt).
     python -u kaggle_finetune.py config.json
 """
@@ -124,8 +128,8 @@ def write_list(path: Path, images: list[Path]) -> Path:
     return path
 
 
-def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path]:
-    """Build the mixed train/val lists. Returns (data yaml for training + Bharat test, yaml for India test)."""
+def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path, Path]:
+    """Build the mixed train/val lists. Returns yamls whose `test` is: Bharat test, India test, all-country test."""
     import yaml
 
     # RDD2022: shrink once to local disk, then the same India lists as Runs A/B (same seed -> same split).
@@ -135,6 +139,9 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
     sh(sys.executable, "-u", "make_india_split.py", str(RDD_LOCAL), "--out", str(splits_dir), "--no-box-counts")
     read = lambda name: [Path(l) for l in (splits_dir / f"{name}.txt").read_text().split()]  # noqa: E731
     india_train, india_val = read("india_train"), read("india_val")
+    # Replay pool: the RDD2022 images mixed in so the model is reminded of what it already knew.
+    # "india" (Runs D, D2) or "all" countries (Run D3, against forgetting outside India).
+    replay_pool = read("all_train") if cfg.get("replay_from", "india") == "all" else india_train
 
     # BharatPotHole: our class IDs (pothole = 3), polygons -> boxes.
     if not (BHARAT_LOCAL / "data.yaml").exists():
@@ -161,13 +168,14 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
     (results / "leakage.json").write_text(json.dumps(leak, indent=2))
 
     n_india = round(len(b_train) * cfg["india_ratio"])
-    train = b_train + sample_matched(india_train, n_india, cfg["seed"])
+    train = b_train + sample_matched(replay_pool, n_india, cfg["seed"])
     # india_val_ratio: None = all 641 India val images (Run D); a number = that many per Bharat val frame, so
     # the "best epoch" is judged on both datasets, not mostly on India (Run D finding 4).
     ratio = cfg.get("india_val_ratio")
     india_val_used = india_val if ratio is None else sample_matched(india_val, round(len(b_val) * ratio), cfg["seed"])
     val = b_val + india_val_used
-    counts = {"bharat_train": len(b_train), "india_train": len(train) - len(b_train),
+    counts = {"bharat_train": len(b_train), "replay_from": cfg.get("replay_from", "india"),
+              "replay_train": len(train) - len(b_train),
               "bharat_val": len(b_val), "india_val": len(india_val_used), "bharat_test": len(b_test)}
     print("DATA", json.dumps(counts), flush=True)
     (results / "data_counts.json").write_text(json.dumps(counts, indent=2))
@@ -180,7 +188,9 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
                                         sort_keys=False))
     india_yaml = splits_dir / "data_ft_india.yaml"
     india_yaml.write_text(yaml.safe_dump({**base, "test": str(splits_dir / "india_test.txt")}, sort_keys=False))
-    return data_yaml, india_yaml
+    all_yaml = splits_dir / "data_ft_alltest.yaml"
+    all_yaml.write_text(yaml.safe_dump({**base, "test": str(splits_dir / "all_test.txt")}, sort_keys=False))
+    return data_yaml, india_yaml, all_yaml
 
 
 def main() -> None:
@@ -194,7 +204,7 @@ def main() -> None:
 
     results = WORK / "results"
     results.mkdir(parents=True, exist_ok=True)
-    data_yaml, india_yaml = prepare_data(cfg, WORK / "splits", results)
+    data_yaml, india_yaml, all_yaml = prepare_data(cfg, WORK / "splits", results)
 
     # Start from Run B. optimizer is set explicitly: with "auto", Ultralytics ignores lr0 on short trainings.
     from ultralytics import YOLO
@@ -210,6 +220,8 @@ def main() -> None:
 
     # Test once, after training: the new domain AND the old one (did it forget?).
     tests = [(f"{run}_bharat_test", data_yaml, best), (f"{run}_india_test", india_yaml, best)]
+    if cfg.get("eval_all_test"):  # did it forget the other countries? (Run B: 0.571)
+        tests.append((f"{run}_all_test", all_yaml, best))
     if cfg.get("eval_run_b"):  # new test split -> measure the starting model on it too (fair before/after)
         tests.append((f"B_all_yolo26n_{run}_bharat_test", data_yaml, weights_b))
     for name, yml, w in tests:
