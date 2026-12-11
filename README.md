@@ -65,7 +65,7 @@ disk with `%%writefile`, runs them, and zips the outputs for download.
 | [`notebooks/01_profile_kaggle.ipynb`](notebooks/01_profile_kaggle.ipynb) | Phase 1: profile the 3 datasets (label format, class counts, sizes, sample images) | RDD2022 YOLO, BharatPotHole, pothole-videos | profile reports + sample images (`docs/samples/`) |
 | [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) | Phase 2: **Run B**: train on all countries, evaluate on India + all-country test | RDD2022 YOLO | `best.pt`, `results.csv`, plots, metric tables (`results/B_all_yolo26n/`) |
 | [`notebooks/phase3_kaggle.ipynb`](notebooks/phase3_kaggle.ipynb) | Phase 3: **Run A** (India only), **Run C** (BharatPotHole test), 20 failure cases | RDD2022 YOLO, BharatPotHole, Run B notebook output | `results/A_india_yolo26n/`, Run C tables, `results/failures/` |
-| [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: **Run D**: fine-tune Run B on BharatPotHole + India RDD2022, with a video-leakage check *(not run yet)* | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_D_finetune_bharat.zip` |
+| [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: **Run D**: fine-tune Run B on BharatPotHole + India RDD2022, with a video-leakage check | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_D_finetune_bharat.zip` |
 
 **Run one yourself:** on kaggle.com, *Create → New Notebook → File → Import Notebook*, upload the `.ipynb`,
 attach the inputs above (*Add Input*), turn on **GPU T4** and **Internet** (*Settings*), edit the config cell,
@@ -94,6 +94,8 @@ Full write-up with every table: [results/experiments.md](results/experiments.md)
 | B | All countries | All-country test (5,757 imgs) | **0.571** | 0.294 | 0.643 | 0.521 |
 | C | Run A model | BharatPotHole test (662 imgs, potholes only) | 0.013 | 0.00566 | 0.128 | 0.0278 |
 | C | Run B model | BharatPotHole test (662 imgs, potholes only) | 0.0248 | 0.00959 | 0.0486 | 0.0957 |
+| D | Run B fine-tuned on 395 BharatPotHole + 395 India imgs | BharatPotHole test | 0.068 | 0.023 | 0.198 | 0.087 |
+| D | (same) | India test (1,204 imgs) | 0.346 | 0.155 | 0.396 | 0.312 |
 
 Per class, Run B on the India test (mAP50): longitudinal 0.406 · transverse 0.050 (only 8 examples, unreliable) ·
 alligator 0.589 · pothole 0.436.
@@ -164,6 +166,10 @@ the Kaggle `pothole-videos` dataset, shown here only as test results.*
    after epoch 40. B was still slowly improving at epoch 50.
 6. **The biggest failure group is box grouping** (7 of 20): the model finds the damage but boxes it differently
    from the labeller, which IoU ≥ 0.5 counts as both a miss and a false alarm.
+7. **BharatPotHole's own splits leak** (Run D): 89 of its 93 test videos also appear in its train split. After
+   removing those frames, fine-tuning on the 395 clean frames raised BharatPotHole mAP50 from 0.0248 to 0.068 but
+   cost some RDD India accuracy (0.370 → 0.346). Still poor: recall stays under 0.1. Details in
+   [results/experiments.md](results/experiments.md#run-d-fine-tune-run-b-on-bharatpothole--india-rdd2022-phase-8).
 
 ---
 

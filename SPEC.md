@@ -311,7 +311,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 ### Phase 8 — Fix the failures (Runs D, E, F)
 One change per run, every result in `results/experiments.md`, explain each step before coding.
 Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config cell).
-- [ ] **Run D**: fine-tune Run B (`models/best.pt`) on BharatPotHole train + an equal number of RDD2022 India train
+- [x] **Run D**: fine-tune Run B (`models/best.pt`) on BharatPotHole train + an equal number of RDD2022 India train
       images. SGD set explicitly (`optimizer=auto` ignores `lr0`), lr0 0.001 (10× lower than Run B), 30 epochs,
       patience 8, imgsz 640, seed 42. Before training: check BharatPotHole for **video leakage** (frames of one
       video in both train and test); drop leaking videos from train/valid, keep the test split unchanged.

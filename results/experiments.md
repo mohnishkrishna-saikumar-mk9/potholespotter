@@ -189,3 +189,65 @@ transverse 0/8) with 165 false alarms. 20 worst images, grouped by reason (detai
   side-on angle, with water-filled potholes; RDD2022 photos are taken from a car pointing at the road.
 - So the **health score is only as good as the detector**: a missed pothole costs nothing. On roads that do not
   look like the training data the score is too optimistic.
+
+## Run D: fine-tune Run B on BharatPotHole + India RDD2022 (Phase 8)
+
+Kaggle notebook `potholespotter-run-d-finetune`, version 1, GPU Tesla T4. Scripts from commit `c2be743`.
+Total run 2159.2 s, of which training 0.042 h (14 epochs).
+
+| setting | value |
+|---|---|
+| start weights | Run B `best.pt` |
+| optimizer / lr0 | SGD / 0.001 (Run B: SGD / 0.01) |
+| epochs / patience | 30 / 8 (stopped early after 14; best epoch 6) |
+| imgsz / batch / seed | 640 / 32 / 42 |
+| train | 395 BharatPotHole frames + 395 RDD2022 India train images (seed 42) |
+| val (picks the best epoch) | 69 BharatPotHole frames + 641 RDD2022 India val images |
+
+### Leakage check: BharatPotHole's own splits share videos
+BharatPotHole images are frames of videos. Its official train / valid / test splits are **not** split by video:
+
+| | train | valid | test |
+|---|---|---|---|
+| videos | 153 | 112 | 93 |
+| test videos also in this split | **89 of 93** | **85 of 93** | – |
+
+So a model trained on the official train split would be tested on frames of videos it has already seen. Run D
+dropped every frame whose video is in test: **4,672 of 5,067 train frames and 1,276 of 1,345 valid frames**.
+Afterwards train and valid share 0 videos with test. The test split itself was not changed (662 images,
+1,150 pothole boxes), so the score below compares fairly with Run C. Only 395 BharatPotHole training
+frames (64 videos) were left.
+
+### Test: BharatPotHole test (662 images, 1,150 potholes)
+
+| model | precision | recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Run B (Run C result) | 0.0486 | 0.0957 | 0.0248 | 0.00959 |
+| **Run D** | 0.198 | 0.087 | **0.068** | 0.023 |
+
+### Test: India images of RDD2022 `val/` (1,204 images, 1,079 boxes): did it forget?
+
+| class | Run B mAP50 | Run D precision | Run D recall | Run D mAP50 | Run D mAP50-95 |
+|---|---|---|---|---|---|
+| longitudinal_crack | 0.406 | 0.537 | 0.329 | 0.354 | 0.165 |
+| transverse_crack (8 boxes) | 0.050 | 0.000 | 0.000 | 0.076 | 0.035 |
+| alligator_crack | 0.589 | 0.563 | 0.522 | 0.555 | 0.254 |
+| pothole | 0.436 | 0.482 | 0.397 | 0.399 | 0.167 |
+| **all** | **0.370** | 0.396 | 0.312 | **0.346** | 0.155 (B: 0.166) |
+
+### Findings (Run D)
+1. **BharatPotHole improved, but is still very poor.** mAP50 went from 0.0248 to 0.068. Precision rose from
+   0.0486 to 0.198, but recall stayed under 0.1: the model still misses more than 9 of 10 potholes.
+2. **Some forgetting on the old domain.** India test mAP50 fell from 0.370 to 0.346 (−0.024), on every class
+   except transverse (8 boxes, unreliable). The fine-tune traded a little RDD accuracy for a little
+   BharatPotHole accuracy.
+3. **The biggest finding is the leakage.** 89 of BharatPotHole's 93 test videos also appear in its train split.
+   Any score from training on the official split would mostly measure memory of those videos. After removing
+   them, very little clean training data is left (395 frames).
+4. **The validation set did not measure the target.** 641 of the 710 validation images were RDD India, so "best
+   epoch" (epoch 6) was picked mainly by India performance. Validation mAP50 barely moved (0.305 at epoch 1,
+   0.335 at epoch 6). Early stopping saw no gain after epoch 6, which fits too.
+5. **Next:** a cleaner, larger in-domain training set matters more than the training settings. Options: re-split
+   BharatPotHole by video (train / val / test videos kept apart) to use all 7,074 frames, then report on that
+   new test split. Or keep this test and add other in-domain data (e.g. MWPD, Run F). Run E (imgsz 960) on only
+   395 frames is unlikely to tell us much.
