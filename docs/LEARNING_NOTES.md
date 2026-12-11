@@ -217,6 +217,80 @@ The numbers have no unit; only the **trend** matters, and train vs validation.
 
 ---
 
+## Phase 3 — Experiments: does more data help, and does the model work elsewhere?
+
+All numbers come from `results/experiments.md` (Run A, Run B, Run C).
+
+### 1. What an experiment is (and why we changed only one thing)
+- Run A and Run B use **exactly the same code, model, epochs, image size and seed**. Only the training data
+  differs: India only (5,861 images) vs all countries (29,365 images).
+- Both are scored on the **same India test set** (1,204 images). If two things changed at once, we couldn't
+  tell which one caused the difference. This is called a **controlled experiment** (or an **ablation**).
+
+### 2. What we found
+| | A: India only | B: all countries |
+|---|---|---|
+| India test mAP50 | 0.373 | 0.370 |
+| precision / recall | 0.342 / 0.425 | 0.416 / 0.343 |
+| all-country test mAP50 | 0.138 | 0.571 |
+- On Indian roads it is a **tie**: 5× more data from Japan, Norway, the US and others did not make the model better
+  at India. But it did not make it worse either, and B works everywhere, so B is the model the app ships.
+- A is "trigger-happy" (finds more, wrong more often); B is more careful (fewer false alarms, misses more).
+  This is the **precision/recall trade-off** showing up between two models.
+
+### 3. Why cracks are harder than potholes (and alligator is easiest)
+- A **thin crack** is a long, 1–5 pixel wide line. After resizing to 640 px it can almost disappear, and a box
+  around a diagonal crack is mostly road, so the "right" box is fuzzy and IoU is low.
+- **Look-alikes**: tar seams, lane-marking edges, shadows of poles and wires are also thin dark lines → false alarms.
+- **Alligator cracking** is a big, textured patch. It's easy to see and the box is clear, which is why it scored highest
+  (0.589 B / 0.610 A on India).
+- Potholes are compact blobs, but they **change look a lot**: dry vs water-filled, shallow vs deep, near vs far.
+  Recall stays around 0.41–0.48.
+- **Transverse cracks** have only 54 India training boxes and 8 test boxes. Too few to learn from or to score fairly.
+
+### 4. Why domain matters (Run C)
+- **Domain** = everything about how pictures were taken: camera, height, angle, country, weather, road type,
+  who drew the boxes. A model learns the domain along with the damage.
+- **Domain shift** = testing on a different domain. A trained on India-RDD2022 drops from 0.373 to 0.138 on
+  other countries. Both models drop to **≤ 0.025 mAP50 on BharatPotHole**, a *different Indian dataset* filmed
+  from a dashcam with small, far-away, often water-filled potholes.
+- Lesson: **"trained on India" does not mean "works on any Indian road."** To deploy, you collect and label a few
+  hundred images from *your own camera*, then fine-tune.
+
+### 5. Overfitting in Run A
+- With only 5,861 images, A's validation mAP50 peaked at **epoch 35 (0.390)**, and validation loss was lowest at
+  epoch 40 then rose, while training loss kept falling. The model started memorising the training images.
+- `best.pt` is saved from the best validation epoch, so the shipped weights are not the overfitted last epoch.
+  Smaller datasets need early stopping, more augmentation, or fewer epochs.
+
+### 6. Failure analysis
+- The script `scripts/find_failures.py` runs the model on every India test image, compares each prediction to the
+  labels (same class and IoU ≥ 0.5 = match), and saves 20 images: the 10 with the most **misses** and the 10
+  with the most **false alarms**.
+- Looking at real failures tells you *what to fix* (e.g. more night images, more far potholes), which a single
+  mAP number cannot. The grouped table is in `results/failures/README.md`.
+- What we saw: the biggest group (7 of 20) is **box grouping**. The model finds the damaged area but boxes it
+  differently from the labeller (one big box vs many small ones), so with IoU ≥ 0.5 it counts as a miss *and* a false
+  alarm. Next: low contrast on dusty roads (4), look-alikes such as lane markings and patches (3), shadows (2),
+  crack-type confusion (2), small/far (1) and blur (1). Some "false alarms" are real damage nobody labelled.
+
+### Interview questions
+1. **Q: Did adding data from other countries help on Indian roads?**
+   A: No, mAP50 0.373 (India only) vs 0.370 (all countries), basically equal. But the all-country model generalises
+   far better (0.571 vs 0.138 on the all-country test), so I ship that one.
+2. **Q: What is domain shift? Give an example from your project.**
+   A: The test images come from a different setting than training. My models score ~0.37 on RDD2022 India, but
+   ≤ 0.025 on BharatPotHole dashcam frames, where potholes are small, far and often full of water.
+3. **Q: Why are thin cracks harder to detect than potholes?**
+   A: They are a few pixels wide, so they nearly vanish after resizing. Their boxes are mostly road, so IoU is unstable.
+   And shadows, tar seams and lane edges look the same. Potholes and alligator patches are compact and textured.
+4. **Q: How did you know Run A was overfitting?**
+   A: Training loss kept going down, but validation loss bottomed at epoch 40 and went up. Validation mAP50 peaked
+   at epoch 35 (0.390) and ended at 0.370.
+5. **Q: How would you make the model work on a new city's dashcam?**
+   A: Collect a few hundred frames from that camera, label them, and fine-tune the existing model (transfer learning).
+   Then evaluate on a held-out set from the same camera. Possibly also train at a larger image size for small, far potholes.
+
 ## Phase 4 + 5: from model file to app
 
 ### 1. Load once, predict many times

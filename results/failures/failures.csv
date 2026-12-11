@@ -1,0 +1,21 @@
+file,image,gt_boxes,pred_boxes,missed,false_alarms,missed_classes,false_alarm_classes,group,reason
+failure_01_India_001381.jpg,India_001381.jpg,10,1,9,0,pothole pothole pothole pothole pothole pothole pothole pothole pothole,,box grouping,"Broken unpaved stretch: labels are 10 small potholes, model drew 1 big box over the area"
+failure_02_India_003741.jpg,India_003741.jpg,7,0,7,0,pothole pothole pothole pothole pothole pothole long,,low contrast,"Faded, dusty patches that barely differ from the road; windscreen streak"
+failure_03_India_009856.jpg,India_009856.jpg,8,2,7,1,pothole pothole pothole pothole pothole pothole pothole,pothole,box grouping,Dusty road with many potholes; predicted boxes overlap labels but with different size (IoU < 0.5)
+failure_04_India_000223.jpg,India_000223.jpg,7,1,6,0,pothole pothole pothole pothole pothole pothole,,small / far,"Small, far potholes near the horizon; crack box found but narrower than the label"
+failure_05_India_001145.jpg,India_001145.jpg,9,4,6,1,pothole pothole long allig pothole pothole,pothole,low contrast,"Hazy, washed-out image; faint far potholes and a very tall crack label"
+failure_06_India_002404.jpg,India_002404.jpg,8,2,6,0,pothole pothole pothole long allig trans,,shadow,Pole shadow across the road hides a faint transverse crack; small far potholes missed
+failure_07_India_004047.jpg,India_004047.jpg,7,3,6,2,pothole pothole pothole pothole pothole pothole,pothole allig,box grouping,Crumbling edge: model boxes overlap label clusters at the wrong size; gravel called alligator
+failure_08_India_004345.jpg,India_004345.jpg,7,2,6,1,pothole pothole pothole pothole pothole pothole,pothole,box grouping,Truck shadow and dust; one predicted box covers a cluster of small labelled potholes
+failure_09_India_006290.jpg,India_006290.jpg,7,1,6,0,pothole pothole pothole pothole pothole pothole,,low contrast,Unpaved dusty surface; potholes same colour as the dirt
+failure_10_India_008694.jpg,India_008694.jpg,6,0,6,0,pothole pothole pothole pothole pothole pothole,,low contrast,"Dusty, sun-bleached road; six shallow potholes all missed"
+failure_11_India_003857.jpg,India_003857.jpg,8,7,5,4,pothole pothole long allig allig,allig pothole pothole allig,box grouping,Heavily broken surface with overlapping labels; extra far pothole looks real but is unlabelled
+failure_12_India_000125.jpg,India_000125.jpg,4,2,4,2,long long long long,allig allig,class confusion,Thin faint longitudinal cracks predicted as two large alligator boxes
+failure_13_India_003767.jpg,India_003767.jpg,1,3,0,2,,allig allig,box grouping,Tree shadows; one large alligator label split by the model into two boxes
+failure_14_India_003946.jpg,India_003946.jpg,1,2,1,2,allig,allig allig,look-alike,Dark repair patch / tar stain predicted as alligator; label box is narrower
+failure_15_India_007451.jpg,India_007451.jpg,0,2,0,2,,allig long,blur,Motion-blurred frame with no labels; predicted crack looks real (possibly unlabelled)
+failure_16_India_008254.jpg,India_008254.jpg,3,3,2,2,long allig,long long,look-alike,Dashed lane markings predicted as longitudinal cracks
+failure_17_India_008327.jpg,India_008327.jpg,2,2,2,2,allig pothole,allig pothole,box grouping,Worn road with two huge overlapping labels; model boxes differ in size
+failure_18_India_008701.jpg,India_008701.jpg,6,3,5,2,pothole pothole pothole long allig,pothole pothole,shadow,Long pole shadow across the road; small far potholes boxed together
+failure_19_India_008956.jpg,India_008956.jpg,0,2,0,2,,pothole pothole,look-alike,Light-coloured patches/sand predicted as potholes in an image with no labels
+failure_20_India_009171.jpg,India_009171.jpg,8,7,3,2,pothole pothole pothole,pothole pothole,class confusion,Pothole with crazed texture predicted as alligator; one extra pothole looks real but unlabelled

@@ -165,10 +165,12 @@ def page_results() -> None:
     csv_path = RESULTS / "failures" / "failures.csv"
     if csv_path.exists():
         df = pd.read_csv(csv_path).fillna("")
-        reasons = dict(zip(df["file"], df["reason"]))
-    st.caption("Green = the true damage (human label). Red = what the model predicted.")
+        groups = df["group"] if "group" in df else [""] * len(df)
+        reasons = {f: f"{g}: {r}" if g else r for f, g, r in zip(df["file"], groups, df["reason"])}
+    st.caption("Thick green = damage the model missed. Thick red = false alarm. "
+               "Thin boxes = correct matches. Full grouped table: results/failures/README.md")
     cols = st.columns(3)
-    for i, f in enumerate(fails[:6]):
+    for i, f in enumerate(fails):
         cols[i % 3].image(str(f), caption=reasons.get(f.name, "") or f.name, width="stretch")
 
 

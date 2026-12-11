@@ -25,15 +25,17 @@ A YOLO object detector fine-tuned on 29k road images, served in a Streamlit app 
 | 3 | pothole | D40 |
 
 ## Results
-Model: YOLO26 nano (2.5 M parameters), 50 epochs, imgsz 640, seed 42, one Tesla T4 on Kaggle (3.77 h).
+Model: YOLO26 nano (2.5 M parameters), 50 epochs, imgsz 640, seed 42, one Tesla T4 on Kaggle (Run B 3.769 h, Run A 0.712 h).
 Full details are in [results/experiments.md](results/experiments.md).
 
 | Run | Train on | Test on | mAP50 | mAP50-95 | Precision | Recall |
 |---|---|---|---|---|---|---|
-| A | India only | India test (1,204 imgs) | *pending* | | | |
+| A | India only (5,861 imgs) | India test (1,204 imgs) | **0.373** | 0.156 | 0.342 | 0.425 |
+| A | India only | All-country test (5,757 imgs) | 0.138 | 0.055 | 0.266 | 0.182 |
 | B | All countries (29,365 imgs) | India test (1,204 imgs) | **0.370** | 0.166 | 0.416 | 0.343 |
 | B | All countries | All-country test (5,757 imgs) | **0.571** | 0.294 | 0.643 | 0.521 |
-| C | Best of A/B | BharatPotHole test | *pending* | | | |
+| C | Run A model | BharatPotHole test (662 imgs, potholes only) | 0.013 | 0.00566 | 0.128 | 0.0278 |
+| C | Run B model | BharatPotHole test (662 imgs, potholes only) | 0.0248 | 0.00959 | 0.0486 | 0.0957 |
 
 Per class, Run B on India test (mAP50): longitudinal 0.406 · transverse 0.050 (only 8 examples, unreliable) ·
 alligator 0.589 · pothole 0.436.
@@ -41,20 +43,36 @@ alligator 0.589 · pothole 0.436.
 **Speed:** 4.6 ms/image on a T4 GPU; **51.5 ms/image** (median) on a laptop CPU (Intel i7-1360P).
 End to end, including loading and resizing, it is 58.1 ms.
 
-### Findings so far
-1. Indian roads are harder: mAP50 0.370 on India vs 0.571 on all countries. Only 6,502 of the 32,628
-   training images are Indian.
-2. The model misses most potholes: recall is 0.409 on India, so it finds about 4 in 10. When it does flag
-   one, it's right 54% of the time.
-3. Alligator cracks are the easiest class everywhere (0.589 India, 0.679 all-country).
-4. Training was close to its limit: val mAP50 moved only 0.573 → 0.579 over the last 8 epochs, and validation
-   loss started rising slightly after epoch 45 (mild overfitting).
-5. Domain shift shows up in testing: the model found nothing (even at confidence 0.05) on 5 BharatPotHole
-   dashcam frames. Run C will measure this on the full test set.
+### Findings
+1. **Extra data from other countries did not help on Indian roads.** India-only (A) scores mAP50 0.373 and
+   all-countries (B) scores 0.370 on the same India test, which is basically a tie. A finds more damage
+   (recall 0.425 vs 0.343) but gives more false alarms (precision 0.342 vs 0.416).
+2. **B is the better general model.** On the all-country test, A drops to 0.138 while B gets 0.571, so the app
+   uses B (`models/best.pt`).
+3. **Both models fail on a different Indian dataset** (BharatPotHole, mAP50 0.013 and 0.0248). Its dashcam
+   frames show small, far-away, often water-filled potholes, unlike RDD2022's road-facing photos. Doing well on
+   one test set doesn't mean the model works on any Indian road.
+4. **Potholes are often missed**: B finds about 4 in 10 on the India test (recall 0.409). Alligator cracks are the
+   easiest class (mAP50 0.589 India for B, 0.610 for A). Transverse cracks have only 8 India test examples, so
+   their score is unreliable.
+5. **Small data overfits sooner**: A's validation mAP50 peaked at epoch 35 (0.390) and its validation loss rose
+   after epoch 40. B was still slowly improving at epoch 50.
 
 ### Failure examples
-*Pending (Phase 3): 20 missed detections and false alarms, grouped by reason (shadow, wet road, blur,
-road markings, small or far damage).*
+20 India test images where the Run A model did worst (10 most misses, 10 most false alarms), with a reason for
+each from looking at the image. Images and details: [results/failures/](results/failures/README.md).
+
+| reason | images |
+|---|---|
+| Box grouping / size disagreement (model boxes a damaged area differently from the labeller) | 7 |
+| Low contrast (dust, haze, faded or unpaved road) | 4 |
+| Look-alikes (lane markings, repair patches, stains) | 3 |
+| Shadows | 2 |
+| Class confusion (thin cracks called alligator, etc.) | 2 |
+| Small / far damage | 1 |
+| Motion blur | 1 |
+
+In 4 images some "false alarms" look like real damage that was never labelled.
 
 ## How the road health score works
 Each box adds **weight × (box area ÷ image area)**. Weights are pothole 3, alligator 2, other cracks 1.

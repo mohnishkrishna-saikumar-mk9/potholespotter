@@ -287,9 +287,9 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
 
 ### Phase 3 — Experiments + failure analysis
-- [ ] Runs A and C; full results table; 3–5 findings
-- [ ] 20 failure examples grouped by reason
-- [ ] LEARNING_NOTES: why cracks are harder than potholes; why domain (country) matters
+- [x] Runs A and C; full results table; 3–5 findings
+- [x] 20 failure examples grouped by reason
+- [x] LEARNING_NOTES: why cracks are harder than potholes; why domain (country) matters
 
 ### Phase 4 — Core logic (`src/`)
 - [x] `detector.py`, `scoring.py`, `report.py`, `video.py` + tests

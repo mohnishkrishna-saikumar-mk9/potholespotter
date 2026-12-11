@@ -1,0 +1,5 @@
+conf=0.35, IoU>=0.5, 1204 images, weights /kaggle/input/notebooks/gmohnishkrishna/notebook9c147aaad9/runs/A_india_yolo26n/weights/best.pt
+gt           {'alligator_crack': 322, 'longitudinal_crack': 225, 'pothole': 524, 'transverse_crack': 8}
+matched      {'alligator_crack': 170, 'longitudinal_crack': 59, 'pothole': 142}
+missed       {'alligator_crack': 152, 'longitudinal_crack': 166, 'pothole': 382, 'transverse_crack': 8}
+false_alarm  {'alligator_crack': 73, 'longitudinal_crack': 35, 'pothole': 57}
