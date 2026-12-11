@@ -24,3 +24,4 @@ Thumbs.db
 
 # --- Streamlit secrets (never commit keys) ---
 .streamlit/secrets.toml
+build/
