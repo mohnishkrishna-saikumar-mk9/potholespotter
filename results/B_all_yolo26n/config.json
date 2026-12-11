@@ -1,0 +1,13 @@
+{
+  "run_name": "B_all_yolo26n",
+  "train_on": "all",
+  "model": "yolo26n.pt",
+  "epochs": 50,
+  "patience": 10,
+  "imgsz": 640,
+  "batch": 32,
+  "seed": 42,
+  "workers": 4,
+  "device": 0,
+  "ultralytics_version": "8.4.233"
+}

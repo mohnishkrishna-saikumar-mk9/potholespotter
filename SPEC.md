@@ -282,7 +282,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 
 ### Phase 2 — First model (baseline)
 - [x] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
-- [ ] Owner runs it on Kaggle and downloads `best.pt` + results into the repo
+- [x] Owner runs it on Kaggle and downloads `best.pt` + results into the repo
 - [x] `scripts/evaluate.py`; first metrics in `results/experiments.md`
 - [ ] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
 

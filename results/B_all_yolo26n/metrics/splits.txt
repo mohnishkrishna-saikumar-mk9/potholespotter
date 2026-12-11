@@ -1,0 +1,8 @@
+all_train   :  29365 images  boxes per class {0: 19884, 1: 9028, 2: 8151, 3: 5040}
+all_val     :   3263 images  boxes per class {0: 2199, 1: 1004, 2: 874, 3: 499}
+all_test    :   5757 images  boxes per class {0: 3933, 1: 1798, 2: 1591, 3: 1005}
+india_train :   5861 images  boxes per class {0: 1214, 1: 54, 2: 1528, 3: 2427}
+india_val   :    641 images  boxes per class {0: 116, 1: 6, 2: 171, 3: 236}
+india_test  :   1204 images  boxes per class {0: 225, 1: 8, 2: 322, 3: 524}
+countries in train/: {'Japan': 8968, 'Norway': 6955, 'India': 6502, 'United_States': 4061, 'Czech': 2423, 'China_Drone': 2022, 'China_MotorBike': 1697}
+wrote lists + data_all.yaml + data_india.yaml to /kaggle/working/splits

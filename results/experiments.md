@@ -48,7 +48,15 @@ All numbers below are copied exactly from the Kaggle run logs. Nothing is rounde
 
 ### Speed
 - GPU (T4): 4.6 ms inference per image on the India test (from the evaluation log).
-- **CPU (laptop): not measured yet.** SPEC asks for CPU time, so this gets measured locally once `best.pt` is in `models/`.
+- CPU (laptop, Intel Core i7-1360P, torch 2.15.0+cpu), `models/best.pt`, imgsz 640, 10 sample road images
+  × 5 passes after a warm-up: **inference median 51.5 ms** (max 77.1 ms); **end to end median 58.1 ms**
+  (max 86.0 ms), covering load + resize + model + NMS. SPEC NFR-1 target is < 1 s per image, so it passes.
+
+### Files
+- `models/best.pt` (5.5 MB, not in git, see `.gitignore`)
+- `results/B_all_yolo26n/`: `results.csv` (loss and mAP per epoch), `results.png` (training curves),
+  confusion matrices, PR/F1 curves, `val_batch*_pred.jpg` vs `*_labels.jpg`, `args.yaml`, `config.json`,
+  `metrics/` (the two test tables + `splits.txt`)
 
 ### Findings (Run B)
 1. On Indian roads the model scores mAP50 **0.370**, much lower than **0.571** on the all-country test, so
