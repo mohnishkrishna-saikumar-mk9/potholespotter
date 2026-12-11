@@ -292,11 +292,11 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [ ] LEARNING_NOTES: why cracks are harder than potholes; why domain (country) matters
 
 ### Phase 4 — Core logic (`src/`)
-- [ ] `detector.py`, `scoring.py`, `report.py`, `video.py` + tests
-- [ ] Command-line check: `python -m src.detector path/to/image.jpg` prints detections
+- [x] `detector.py`, `scoring.py`, `report.py`, `video.py` + tests
+- [x] Command-line check: `python -m src.detector path/to/image.jpg` prints detections
 
 ### Phase 5 — UI
-- [ ] Streamlit app with the 4 pages in Section 6
+- [x] Streamlit app with the 4 pages in Section 6
 - [ ] Tested with the pothole-videos clips; screenshots in `docs/screenshots/`
 
 ### Phase 6 — Ship it

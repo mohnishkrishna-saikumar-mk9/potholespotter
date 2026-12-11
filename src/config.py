@@ -42,3 +42,6 @@ DAMAGE_SCALE = 100.0
 
 # Score bands: (lowest score in band, label, colour for the UI)
 SCORE_BANDS = [(80, "Good", "green"), (50, "Fair", "orange"), (0, "Poor", "red")]
+
+# Public repo link shown on the About page (fill in after pushing to GitHub).
+GITHUB_URL = ""

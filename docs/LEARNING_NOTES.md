@@ -214,3 +214,54 @@ The numbers have no unit; only the **trend** matters, and train vs validation.
    harder for it. One class has only 8 test examples, which drags the average down. I report per-class
    numbers and compare against an India-only model (Run A) to see whether the data, not just the model, is
    the issue.
+
+---
+
+## Phase 4 + 5: from model file to app
+
+### 1. Load once, predict many times
+Loading `best.pt` takes seconds (it rebuilds the network and reads 2.5 M weights); one prediction on CPU
+takes about 50 ms (our measurement: median 51.5 ms on the i7-1360P). So `load_model` is called once and the
+model is reused. In Streamlit, `@st.cache_resource` does this, because Streamlit re-runs the whole script
+on every click.
+
+### 2. What the model returns
+For each image, YOLO gives three parallel arrays: boxes `(x1, y1, x2, y2)` in pixels, class ids (0-3) and
+confidences (0-1). `src/detector.py` turns them into a list of `Detection` objects, so the rest of the
+code never touches Ultralytics. That is why the scoring/report/video tests run without the real model:
+they build fake `Detection`s by hand.
+
+### 3. The road health score (`src/scoring.py`)
+`damage = Σ weight[class] × box_area / image_area`, `score = max(0, 100 − 100 × damage)`.
+- Weights (pothole 3, alligator 2, other cracks 1) encode "worse for vehicles counts more".
+- Dividing by image area makes the score independent of the photo's resolution.
+- The scale 100 means one pothole covering 10% of the frame costs 30 points.
+- Limits (say these in an interview): overlapping boxes are counted twice; a pothole close to the camera
+  looks bigger than one far away; a missed pothole (recall 0.409 on India) makes a road look healthier
+  than it is. It's an indicator, not a measurement.
+
+### 4. Video: every Nth frame
+A 30 fps, 60 s video has 1,800 frames. At ~50 ms each that is ~90 s of model time; checking every 5th frame
+cuts it to ~18 s. Consecutive frames are almost identical, so little is lost. On skipped frames we redraw
+the last boxes so the output video doesn't flicker. Output is WebM (VP8) because browsers play it, and the
+OpenCV pip wheel on Windows can't write H.264 without an extra DLL.
+
+### 5. A real finding while testing
+The trained model found 2 cracks (0.83, 0.73) on a US sample photo, but **nothing, even at confidence
+0.05**, on the 5 BharatPotHole sample frames. That is a hint of **domain shift**: BharatPotHole dashcam
+frames look different (camera height, angle, lighting, compression) from the RDD2022 photos it was trained
+on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
+
+### Interview questions
+1. **Why cache the model in Streamlit?** Streamlit re-runs the script on every interaction; without
+   `st.cache_resource` the model would reload (seconds) on every slider move.
+2. **How is your health score computed, and what are its weaknesses?** Weighted fraction of the image
+   covered by damage boxes, scaled to 0-100. Weaknesses: perspective (near damage looks bigger), overlapping
+   boxes double-count, and it inherits the detector's misses.
+3. **Why process every 5th frame?** Speed on CPU (5× fewer model calls). Neighbouring frames are nearly
+   identical, so detection quality barely drops. It's a slider so the user can trade speed for coverage.
+4. **How do you test code that depends on a 5 MB model?** Separate model calls from logic. Tests build fake
+   `Detection` objects, and the video test replaces `detect` with a fake function (pytest `monkeypatch`).
+5. **Your model found nothing on BharatPotHole samples. Why might that be?** Domain shift: different
+   cameras, angles and image quality from the training data. Fix by fine-tuning on some target-domain
+   images, or with stronger augmentation. Measure it first (Run C).
