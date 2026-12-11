@@ -339,3 +339,15 @@ on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
 5. **Your model found nothing on BharatPotHole samples. Why might that be?** Domain shift: different
    cameras, angles and image quality from the training data. Fix by fine-tuning on some target-domain
    images, or with stronger augmentation. Measure it first (Run C).
+
+### Phase 5 test on real videos: what it taught us
+- The app pipeline works, but on the 3 `pothole-videos` clips the detector found almost nothing at confidence 0.35
+  (1 box in 41 frames of a road covered in potholes, score 99.8 "Good"). At 0.15 it found 30 pothole boxes.
+- **Lesson 1, domain shift again:** high or side camera angles, low resolution and water-filled holes look nothing
+  like the RDD2022 training photos.
+- **Lesson 2, a score built on detections inherits every miss:** a missed pothole costs 0 points, so the score is
+  optimistic on unfamiliar roads. Always say this when you show the score.
+- **Interview Q:** "Your app says a terrible road is 'Good'. Why?" **A:** The detector missed the potholes
+  (domain shift: different camera angle and water-filled holes), and the score only counts what is detected.
+  Fix: fine-tune on footage from the target camera, and show a warning when very few frames have detections.
+

@@ -297,7 +297,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 
 ### Phase 5 — UI
 - [x] Streamlit app with the 4 pages in Section 6
-- [ ] Tested with the pothole-videos clips; screenshots in `docs/screenshots/`
+- [x] Tested with the pothole-videos clips; screenshots in `docs/screenshots/`
 
 ### Phase 6 — Ship it
 - [ ] Deploy (Hugging Face Spaces or Streamlit Cloud); live link in README

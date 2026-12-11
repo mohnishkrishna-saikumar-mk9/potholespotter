@@ -170,3 +170,22 @@ transverse 0/8) with 165 false alarms. 20 worst images, grouped by reason (detai
 | Class confusion (thin cracks called alligator, etc.) | 2 |
 | Small / far damage | 1 |
 | Motion blur | 1 |
+
+## App test on the pothole-videos clips (Run B model, CPU, every 5th frame)
+
+| clip | length | frames checked | frames with a box (conf 0.35) | boxes (conf 0.35) | frames with a box (conf 0.15) | video score |
+|---|---|---|---|---|---|---|
+| `cityRoad_potHoles.mp4` (dashcam, city) | 21.9 s | 105 | 23 | 23 (17 alligator, 5 longitudinal, 1 pothole) | 40 | 98.7 Good |
+| `cityRoad_potHoles-side.mp4` (camera low, beside the wheel) | 24.3 s | 122 | 1 | 1 pothole | 4 | 99.9 Good |
+| `ruralRoad_potHoles.mp4` (high view, road full of water-filled potholes) | 8.1 s | 41 | 1 | 1 pothole | 18 (30 pothole boxes) | 99.8 Good |
+
+- Model: `models/best.pt` (Run B), the app's defaults: confidence 0.35, every 5th frame, CPU.
+- **The app works end to end**: upload, processing, annotated WebM video that plays in the browser, score, CSV,
+  damage-over-time chart. The app's numbers matched a separate script run exactly (23 boxes in 105 frames).
+- **The detector mostly misses the damage in these clips.** The rural road is plainly wrecked, yet the model
+  finds 1 pothole in 41 checked frames and the road scores **99.8 "Good"**. Lowering the confidence to 0.15 finds
+  far more (30 pothole boxes), so the model "sees" something but is not confident.
+- Why: same domain shift as BharatPotHole. These are low-resolution (640×360) stock clips filmed from a high or
+  side-on angle, with water-filled potholes; RDD2022 photos are taken from a car pointing at the road.
+- So the **health score is only as good as the detector**: a missed pothole costs nothing. On roads that do not
+  look like the training data the score is too optimistic.

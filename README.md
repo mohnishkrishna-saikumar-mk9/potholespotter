@@ -74,6 +74,36 @@ each from looking at the image. Images and details: [results/failures/](results/
 
 In 4 images some "false alarms" look like real damage that was never labelled.
 
+## App test on real videos (pothole-videos clips)
+
+| clip | length | frames checked | frames with a box (conf 0.35) | boxes (conf 0.35) | frames with a box (conf 0.15) | video score |
+|---|---|---|---|---|---|---|
+| `cityRoad_potHoles.mp4` (dashcam, city) | 21.9 s | 105 | 23 | 23 (17 alligator, 5 longitudinal, 1 pothole) | 40 | 98.7 Good |
+| `cityRoad_potHoles-side.mp4` (camera low, beside the wheel) | 24.3 s | 122 | 1 | 1 pothole | 4 | 99.9 Good |
+| `ruralRoad_potHoles.mp4` (high view, road full of water-filled potholes) | 8.1 s | 41 | 1 | 1 pothole | 18 (30 pothole boxes) | 99.8 Good |
+
+- Model: `models/best.pt` (Run B), the app's defaults: confidence 0.35, every 5th frame, CPU.
+- **The app works end to end**: upload, processing, annotated WebM video that plays in the browser, score, CSV,
+  damage-over-time chart. The app's numbers matched a separate script run exactly (23 boxes in 105 frames).
+- **The detector mostly misses the damage in these clips.** The rural road is plainly wrecked, yet the model
+  finds 1 pothole in 41 checked frames and the road scores **99.8 "Good"**. Lowering the confidence to 0.15 finds
+  far more (30 pothole boxes), so the model "sees" something but is not confident.
+- Why: same domain shift as BharatPotHole. These are low-resolution (640×360) stock clips filmed from a high or
+  side-on angle, with water-filled potholes; RDD2022 photos are taken from a car pointing at the road.
+- So the **health score is only as good as the detector**: a missed pothole costs nothing. On roads that do not
+  look like the training data the score is too optimistic.
+
+| Image page | Video page |
+|---|---|
+| ![image page](docs/screenshots/app_image_page.jpg) | ![video page](docs/screenshots/app_video_page.jpg) |
+
+| Results page (failure gallery) | A clear miss: rural clip, 1 box on a road full of potholes |
+|---|---|
+| ![results page](docs/screenshots/app_results_page.jpg) | ![rural miss](docs/screenshots/video_miss_rural_road.jpg) |
+
+The clips are stock footage (iStock watermark) shared in the Kaggle `pothole-videos` dataset; frames are shown
+here only as test results.
+
 ## How the road health score works
 Each box adds **weight × (box area ÷ image area)**. Weights are pothole 3, alligator 2, other cracks 1.
 **score = max(0, 100 − 100 × total)**. For example, one pothole covering 10% of the picture costs 30 points.
