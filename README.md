@@ -96,6 +96,9 @@ Full write-up with every table: [results/experiments.md](results/experiments.md)
 | C | Run B model | BharatPotHole test (662 imgs, potholes only) | 0.0248 | 0.00959 | 0.0486 | 0.0957 |
 | D | Run B fine-tuned on 395 BharatPotHole + 395 India imgs | BharatPotHole test | 0.068 | 0.023 | 0.198 | 0.087 |
 | D | (same) | India test (1,204 imgs) | 0.346 | 0.155 | 0.396 | 0.312 |
+| B | Run B model | BharatPotHole **video-split** test (1,142 imgs, 25 videos) | 0.028 | 0.009 | 0.071 | 0.098 |
+| D2 | Run B fine-tuned on 5,161 BharatPotHole (by video) + 5,161 India imgs | BharatPotHole video-split test | **0.206** | 0.076 | 0.329 | 0.252 |
+| D2 | (same) | India test (1,204 imgs) | 0.365 | 0.161 | 0.652 | 0.332 |
 
 Per class, Run B on the India test (mAP50): longitudinal 0.406 · transverse 0.050 (only 8 examples, unreliable) ·
 alligator 0.589 · pothole 0.436.
@@ -170,6 +173,9 @@ the Kaggle `pothole-videos` dataset, shown here only as test results.*
    removing those frames, fine-tuning on the 395 clean frames raised BharatPotHole mAP50 from 0.0248 to 0.068 but
    cost some RDD India accuracy (0.370 → 0.346). Still poor: recall stays under 0.1. Details in
    [results/experiments.md](results/experiments.md#run-d-fine-tune-run-b-on-bharatpothole--india-rdd2022-phase-8).
+8. **Re-splitting by video fixed it** (Run D2): with all 7,074 frames split by video (no leakage), fine-tuning took
+   BharatPotHole mAP50 from 0.028 (Run B) to 0.206 on the same test, with almost no loss on the India test
+   (0.370 → 0.365). Same settings as Run D: the data made the difference.
 
 ---
 

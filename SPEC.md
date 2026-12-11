@@ -316,7 +316,7 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
       patience 8, imgsz 640, seed 42. Before training: check BharatPotHole for **video leakage** (frames of one
       video in both train and test); drop leaking videos from train/valid, keep the test split unchanged.
       Evaluate on BharatPotHole test (vs Run C 0.0248) **and** RDD India test (vs 0.370) to check forgetting.
-- [ ] **Run D2**: Run D found BharatPotHole's official splits leak (89 of 93 test videos also in train). Pool all
+- [x] **Run D2**: Run D found BharatPotHole's official splits leak (89 of 93 test videos also in train). Pool all
       7,074 frames and re-split **by video** 70/15/15 (seed 42); val = Bharat val + the same number of India val
       images; measure Run B on the new test too (fair before/after). Same training settings as Run D.
 - [ ] **Run E**: Run D + imgsz 960 (batch 16). Compare with D on BharatPotHole test; re-measure CPU speed.

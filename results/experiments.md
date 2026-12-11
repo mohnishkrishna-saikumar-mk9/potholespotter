@@ -251,3 +251,57 @@ frames (64 videos) were left.
    BharatPotHole by video (train / val / test videos kept apart) to use all 7,074 frames, then report on that
    new test split. Or keep this test and add other in-domain data (e.g. MWPD, Run F). Run E (imgsz 960) on only
    395 frames is unlikely to tell us much.
+
+## Run D2: BharatPotHole re-split by video, then fine-tune Run B (Phase 8)
+
+Kaggle notebook `potholespotter-run-d2-video-split`, version 1, GPU Tesla T4. Scripts from commit `cccf98d`.
+Total run 4501.4 s, of which training 0.657 h (26 epochs, stopped early; best epoch 18).
+
+Why: Run D showed BharatPotHole's official splits leak (89 of 93 test videos also in train), and removing the
+leaking frames left only 395 to train on. D2 pools all 7,074 frames and splits them **by video** (70 / 15 / 15
+of the videos, seed 42), so every frame is used and no video is in two splits.
+
+| setting | value |
+|---|---|
+| start weights | Run B `best.pt` |
+| optimizer / lr0 | SGD / 0.001 |
+| epochs / patience | 30 / 8 (stopped after 26; best epoch 18) |
+| imgsz / batch / seed | 640 / 32 / 42 |
+| train | 5,161 BharatPotHole frames (113 videos) + 5,161 RDD2022 India train images |
+| val | 771 BharatPotHole frames (24 videos) + 641 RDD2022 India val images (all there are; 771 asked) |
+| test | 1,142 BharatPotHole frames (25 videos), 2,305 pothole boxes; videos shared with train/val: 0 |
+
+### Test: new BharatPotHole test (by video: 1,142 images, 2,305 potholes)
+Both models on the **same** new test, so this is a fair before/after.
+
+| model | precision | recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Run B (before) | 0.071 | 0.098 | 0.028 | 0.009 |
+| **Run D2 (after)** | 0.329 | 0.252 | **0.206** | 0.076 |
+
+### Test: India images of RDD2022 `val/` (1,204 images, 1,079 boxes): did it forget?
+
+| class | Run B mAP50 | Run D2 precision | Run D2 recall | Run D2 mAP50 | Run D2 mAP50-95 |
+|---|---|---|---|---|---|
+| longitudinal_crack | 0.406 | 0.476 | 0.369 | 0.384 | 0.177 |
+| transverse_crack (8 boxes) | 0.050 | 1.000 | 0.000 | 0.068 | 0.022 |
+| alligator_crack | 0.589 | 0.617 | 0.553 | 0.594 | 0.277 |
+| pothole | 0.436 | 0.515 | 0.405 | 0.412 | 0.166 |
+| **all** | **0.370** | 0.652 | 0.332 | **0.365** | 0.161 (B: 0.166) |
+
+(Transverse precision 1.000 with recall 0.000 means the model made no transverse predictions that counted;
+with 8 boxes this class says nothing.)
+
+### Findings (Run D2)
+1. **Clean, enough in-domain data works.** BharatPotHole mAP50 went from 0.028 (Run B) to 0.206 on the same
+   leak-free test, about 7× higher. Recall rose from 0.098 to 0.252: it now finds about 1 in 4 potholes instead
+   of 1 in 10. Still far from good, but a real change.
+2. **Almost no forgetting.** India test mAP50 0.365 vs Run B 0.370 (−0.005); Run D had lost 0.024. Mixing an
+   equal number of India images kept the cracks. Alligator even rose slightly (0.589 → 0.594); longitudinal
+   (−0.022) and pothole (−0.024) dropped a little.
+3. **Data mattered more than settings.** D and D2 used identical training settings; only the BharatPotHole data
+   changed (395 leaky-filtered frames vs 5,161 video-split frames). D reached 0.068, D2 0.206.
+4. **The D2 test is not the same as the Run C / Run D test**, so 0.206 must not be compared with Run D's 0.068
+   directly; the fair comparison is Run B vs D2 on the same new test (0.028 → 0.206).
+5. **Not checked yet:** the all-country RDD2022 test, and the pothole-videos clips. Both are needed before
+   replacing `models/best.pt` (Run B) with D2.
