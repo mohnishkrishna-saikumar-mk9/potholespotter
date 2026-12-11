@@ -329,3 +329,23 @@ with 8 boxes this class says nothing.)
   whether those were real cracks is not known; the India test (alligator mAP50 0.589 → 0.594) says crack
   detection did not get worse on labelled data.
 - Not checked for D2: the all-country RDD2022 test (Run B 0.571). D2 was only tested on India + BharatPotHole.
+
+### Test: all countries of RDD2022 `val/` (5,757 images, 8,327 boxes): Run B vs Run D2
+Kaggle notebook `potholespotter-d2-all-country-test` (evaluation only, scripts from commit `808c111`, 432.9 s).
+Run B was measured again in the same notebook and reproduced its earlier numbers exactly (0.571).
+
+| class | Run B mAP50 | Run D2 precision | Run D2 recall | Run D2 mAP50 | Run D2 mAP50-95 |
+|---|---|---|---|---|---|
+| longitudinal_crack | 0.558 | 0.575 | 0.469 | 0.480 | 0.254 |
+| transverse_crack | 0.580 | 0.640 | 0.360 | 0.440 | 0.214 |
+| alligator_crack | 0.679 | 0.656 | 0.563 | 0.609 | 0.306 |
+| pothole | 0.466 | 0.361 | 0.434 | 0.341 | 0.144 |
+| **all** | **0.571** | 0.558 | 0.456 | **0.467** | 0.229 (B: 0.294) |
+
+- **D2 forgot a lot outside India.** All-country mAP50 fell from 0.571 to 0.467 (−0.104), on every class.
+  Transverse cracks (−0.140) and potholes (−0.125) dropped most. On the India test it barely moved (−0.005),
+  because the 5,161 replay images were all Indian: the model kept what it was reminded of and lost the rest.
+- So **D2 is an India specialist, Run B is the generalist.** D2: BharatPotHole 0.206 (B 0.028), India 0.365
+  (B 0.370), rural video fixed. Run B: all countries 0.571 (D2 0.467).
+- Fix to try next (one change): replay images from **all** countries instead of India only, so nothing is
+  "unreminded". This is the standard answer to catastrophic forgetting (rehearsal / replay).
