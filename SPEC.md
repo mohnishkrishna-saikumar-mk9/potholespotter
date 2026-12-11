@@ -281,9 +281,9 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] LEARNING_NOTES: YOLO label format, class imbalance (which damage types are rare)
 
 ### Phase 2 — First model (baseline)
-- [ ] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
+- [x] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
 - [ ] Owner runs it on Kaggle and downloads `best.pt` + results into the repo
-- [ ] `scripts/evaluate.py`; first metrics in `results/experiments.md`
+- [x] `scripts/evaluate.py`; first metrics in `results/experiments.md`
 - [ ] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
 
 ### Phase 3 — Experiments + failure analysis
