@@ -116,8 +116,10 @@ def find_failures(weights: Path, image_list: Path, out: Path, n: int = 20, conf:
     out.mkdir(parents=True, exist_ok=True)
     rows, cache = [], {}
     totals = {"missed": Counter(), "false_alarm": Counter(), "matched": Counter(), "gt": Counter()}
-    for res in model.predict([str(p) for p in images], conf=conf, device=device, stream=True, verbose=False):
-        p = Path(res.path)
+    for p in images:
+        # One image per call: passing the whole list makes Ultralytics batch all 1,204 images at once,
+        # which ran the T4 out of memory (CUDA OOM, Phase 3 run 1).
+        res = model.predict(str(p), conf=conf, device=device, verbose=False)[0]
         h, w = res.orig_shape
         gt = read_gt(p, w, h)
         pred = [(int(c), float(s), tuple(map(float, b)))
