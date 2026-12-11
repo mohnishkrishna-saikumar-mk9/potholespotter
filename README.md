@@ -65,6 +65,7 @@ disk with `%%writefile`, runs them, and zips the outputs for download.
 | [`notebooks/01_profile_kaggle.ipynb`](notebooks/01_profile_kaggle.ipynb) | Phase 1: profile the 3 datasets (label format, class counts, sizes, sample images) | RDD2022 YOLO, BharatPotHole, pothole-videos | profile reports + sample images (`docs/samples/`) |
 | [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) | Phase 2: **Run B**: train on all countries, evaluate on India + all-country test | RDD2022 YOLO | `best.pt`, `results.csv`, plots, metric tables (`results/B_all_yolo26n/`) |
 | [`notebooks/phase3_kaggle.ipynb`](notebooks/phase3_kaggle.ipynb) | Phase 3: **Run A** (India only), **Run C** (BharatPotHole test), 20 failure cases | RDD2022 YOLO, BharatPotHole, Run B notebook output | `results/A_india_yolo26n/`, Run C tables, `results/failures/` |
+| [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: **Run D**: fine-tune Run B on BharatPotHole + India RDD2022, with a video-leakage check *(not run yet)* | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_D_finetune_bharat.zip` |
 
 **Run one yourself:** on kaggle.com, *Create → New Notebook → File → Import Notebook*, upload the `.ipynb`,
 attach the inputs above (*Add Input*), turn on **GPU T4** and **Internet** (*Settings*), edit the config cell,

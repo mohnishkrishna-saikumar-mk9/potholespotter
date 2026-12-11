@@ -1,0 +1,54 @@
+"""Run D data logic: video ids, the leakage check, and matched sampling (no Kaggle, no model)."""
+from pathlib import Path
+
+from scripts.kaggle_finetune import NAMES, drop_videos, leakage_report, sample_matched, video_id
+from src.config import CLASS_NAMES
+
+
+def test_names_match_config():
+    assert NAMES == [CLASS_NAMES[i] for i in sorted(CLASS_NAMES)]
+
+
+def test_video_id_real_bharatpothole_names():
+    # Real file names from the BharatPotHole profile (docs/samples/bharatpothole/report.txt).
+    assert video_id("20250525135447_0060_frame_00021_jpg.rf.a738c6a71953f3186de1565d7aa2f13c.jpg") \
+        == "20250525135447_0060"
+    assert video_id("signal-2025-06-26-111944_frame_00032_jpg.rf.ccd2e8f72a18154094eb9f6380d3efe0.jpg") \
+        == "signal-2025-06-26-111944"
+    assert video_id(Path("/tmp/bharat/test/images/20250501091922_0060_frame_00005_jpg.rf.x.jpg")) \
+        == "20250501091922_0060"
+
+
+def test_video_id_without_frame_is_its_own_video():
+    assert video_id("India_000123.jpg") == "India_000123"
+
+
+def test_leakage_report_counts_shared_videos():
+    splits = {
+        "train": [Path("a_frame_1.jpg"), Path("a_frame_2.jpg"), Path("b_frame_1.jpg")],
+        "test": [Path("b_frame_9.jpg"), Path("c_frame_1.jpg")],
+    }
+    r = leakage_report(splits)
+    assert r["videos_train"] == 2 and r["videos_test"] == 2
+    assert r["shared_test_train"] == 1  # video "b" is in both
+
+
+def test_drop_videos_removes_whole_videos():
+    imgs = [Path("a_frame_1.jpg"), Path("b_frame_1.jpg"), Path("b_frame_2.jpg")]
+    assert drop_videos(imgs, {"b"}) == [Path("a_frame_1.jpg")]
+    assert drop_videos(imgs, set()) == imgs
+
+
+def test_no_leak_after_dropping_test_videos():
+    train = [Path(f"{v}_frame_{i}.jpg") for v in "abc" for i in range(3)]
+    test = [Path("c_frame_7.jpg")]
+    clean = drop_videos(train, {video_id(p) for p in test})
+    assert leakage_report({"train": clean, "test": test})["shared_test_train"] == 0
+
+
+def test_sample_matched_is_reproducible_and_sized():
+    pool = [Path(f"India_{i:06d}.jpg") for i in range(100)]
+    a, b = sample_matched(pool, 30, seed=42), sample_matched(list(reversed(pool)), 30, seed=42)
+    assert a == b  # order of the input doesn't matter
+    assert len(a) == 30 and len(set(a)) == 30 and set(a) <= set(pool)
+    assert sample_matched(pool, 500) == sorted(pool)  # asking for more than exists -> all of them

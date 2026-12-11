@@ -308,6 +308,21 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] Command-line tools instead of the UI: `python -m src.detector` (image), `python -m src.video` (video)
 - [ ] Record 1–2 minutes of the owner's own road video and run it through `src.video` (optional but strong)
 
+### Phase 8 — Fix the failures (Runs D, E, F)
+One change per run, every result in `results/experiments.md`, explain each step before coding.
+Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config cell).
+- [ ] **Run D**: fine-tune Run B (`models/best.pt`) on BharatPotHole train + an equal number of RDD2022 India train
+      images. SGD set explicitly (`optimizer=auto` ignores `lr0`), lr0 0.001 (10× lower than Run B), 30 epochs,
+      patience 8, imgsz 640, seed 42. Before training: check BharatPotHole for **video leakage** (frames of one
+      video in both train and test); drop leaking videos from train/valid, keep the test split unchanged.
+      Evaluate on BharatPotHole test (vs Run C 0.0248) **and** RDD India test (vs 0.370) to check forgetting.
+- [ ] **Run E**: Run D + imgsz 960 (batch 16). Compare with D on BharatPotHole test; re-measure CPU speed.
+- [ ] **Run F**: Run E + MWPD wet-pothole data (profile it first) + ~10% hard negatives (empty labels) +
+      stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+- [ ] Pick the confidence threshold where F1 is highest on the **validation** set only; re-run the 3 videos.
+- [ ] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold.
+- [ ] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
+
 ### Phase 7 — Optional: make it fast (bridge to MLOps / edge roles)
 - [ ] Export to ONNX; INT8 quantization; table of size / speed / accuracy (PyTorch vs ONNX vs INT8)
 - [ ] Use the faster model in the app behind a toggle
