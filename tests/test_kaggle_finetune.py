@@ -52,3 +52,14 @@ def test_sample_matched_is_reproducible_and_sized():
     assert a == b  # order of the input doesn't matter
     assert len(a) == 30 and len(set(a)) == 30 and set(a) <= set(pool)
     assert sample_matched(pool, 500) == sorted(pool)  # asking for more than exists -> all of them
+
+
+def test_split_by_video_keeps_each_video_in_one_split():
+    from scripts.kaggle_finetune import split_by_video
+    imgs = [Path(f"v{v:02d}_frame_{i:05d}_jpg.rf.x.jpg") for v in range(40) for i in range(5)]
+    out = split_by_video(imgs, seed=42)
+    assert sum(len(v) for v in out.values()) == len(imgs)  # every frame used once
+    r = leakage_report(out)
+    assert r["shared_test_train"] == r["shared_test_valid"] == r["shared_train_valid"] == 0
+    assert (r["videos_train"], r["videos_valid"], r["videos_test"]) == (28, 6, 6)  # 70 / 15 / 15 of 40 videos
+    assert split_by_video(list(reversed(imgs)), seed=42) == out  # input order doesn't matter

@@ -9,6 +9,11 @@ If frames of one video are in train AND test, the test only measures memory. We 
 any test video's frames from train/valid. The test split itself is never changed, so the score stays comparable
 with Run C (Run B on the same test: mAP50 0.0248).
 
+Run D found 89 of the 93 official test videos also in train, leaving only 395 clean frames. So config
+"bharat_split": "by_video" (Run D2) instead pools ALL frames and splits by VIDEO (70/15/15, seed 42): every
+frame is used and no video is in two splits. That makes a new test set, so Run B is measured on it too
+("eval_run_b"), giving a fair before/after on the same images.
+
 Needs as Kaggle inputs: RDD2022 YOLO, BharatPotHole, and the Run B notebook output (for B's best.pt).
     python -u kaggle_finetune.py config.json
 """
@@ -68,6 +73,26 @@ def sample_matched(pool: list[Path], n: int, seed: int = 42) -> list[Path]:
     return sorted(random.Random(seed).sample(items, n))
 
 
+def split_by_video(images: list[Path], fractions: tuple[float, float] = (0.70, 0.15),
+                   seed: int = 42) -> dict[str, list[Path]]:
+    """Split frames so each VIDEO lands in exactly one of train / valid / test.
+
+    Videos (not frames) are shuffled with a fixed seed and cut by the fractions for train and valid;
+    the rest is test. Sorted first, so the result does not depend on folder listing order.
+    """
+    videos = sorted({video_id(p) for p in images})
+    random.Random(seed).shuffle(videos)
+    n_train = round(len(videos) * fractions[0])
+    n_valid = round(len(videos) * fractions[1])
+    where = {v: "train" for v in videos[:n_train]}
+    where.update({v: "valid" for v in videos[n_train:n_train + n_valid]})
+    where.update({v: "test" for v in videos[n_train + n_valid:]})
+    out: dict[str, list[Path]] = {"train": [], "valid": [], "test": []}
+    for p in sorted(images):
+        out[where[video_id(p)]].append(p)
+    return out
+
+
 def list_images(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_EXTS)
 
@@ -117,20 +142,33 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
     b = {s: list_images(BHARAT_LOCAL / s / "images") for s in ("train", "valid", "test")}
 
     before = leakage_report(b)
-    test_videos = {video_id(p) for p in b["test"]}
-    b_train, b_val = drop_videos(b["train"], test_videos), drop_videos(b["valid"], test_videos)
-    after = leakage_report({"train": b_train, "valid": b_val, "test": b["test"]})
-    leak = {"before": before, "after": after,
-            "dropped_train_frames": len(b["train"]) - len(b_train),
-            "dropped_valid_frames": len(b["valid"]) - len(b_val)}
+    if cfg.get("bharat_split", "official") == "by_video":
+        # Run D2: pool every frame and split by video, so nothing is thrown away and nothing leaks.
+        new = split_by_video(b["train"] + b["valid"] + b["test"], seed=cfg["seed"])
+        b_train, b_val, b_test = new["train"], new["valid"], new["test"]
+        leak = {"split": "by_video", "before": before,
+                "after": leakage_report({"train": b_train, "valid": b_val, "test": b_test})}
+    else:
+        # Run D: keep the official test, drop its videos from train/valid.
+        b_test = b["test"]
+        test_videos = {video_id(p) for p in b_test}
+        b_train, b_val = drop_videos(b["train"], test_videos), drop_videos(b["valid"], test_videos)
+        leak = {"split": "official", "before": before,
+                "after": leakage_report({"train": b_train, "valid": b_val, "test": b_test}),
+                "dropped_train_frames": len(b["train"]) - len(b_train),
+                "dropped_valid_frames": len(b["valid"]) - len(b_val)}
     print("LEAKAGE", json.dumps(leak), flush=True)
     (results / "leakage.json").write_text(json.dumps(leak, indent=2))
 
     n_india = round(len(b_train) * cfg["india_ratio"])
     train = b_train + sample_matched(india_train, n_india, cfg["seed"])
-    val = b_val + india_val
+    # india_val_ratio: None = all 641 India val images (Run D); a number = that many per Bharat val frame, so
+    # the "best epoch" is judged on both datasets, not mostly on India (Run D finding 4).
+    ratio = cfg.get("india_val_ratio")
+    india_val_used = india_val if ratio is None else sample_matched(india_val, round(len(b_val) * ratio), cfg["seed"])
+    val = b_val + india_val_used
     counts = {"bharat_train": len(b_train), "india_train": len(train) - len(b_train),
-              "bharat_val": len(b_val), "india_val": len(india_val), "bharat_test": len(b["test"])}
+              "bharat_val": len(b_val), "india_val": len(india_val_used), "bharat_test": len(b_test)}
     print("DATA", json.dumps(counts), flush=True)
     (results / "data_counts.json").write_text(json.dumps(counts, indent=2))
 
@@ -138,7 +176,7 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
     base = {"path": str(splits_dir), "train": str(write_list(splits_dir / "ft_train.txt", train)),
             "val": str(write_list(splits_dir / "ft_val.txt", val)), "names": names}
     data_yaml = splits_dir / "data_ft.yaml"
-    data_yaml.write_text(yaml.safe_dump({**base, "test": str(write_list(splits_dir / "bharat_test.txt", b["test"]))},
+    data_yaml.write_text(yaml.safe_dump({**base, "test": str(write_list(splits_dir / "bharat_test.txt", b_test))},
                                         sort_keys=False))
     india_yaml = splits_dir / "data_ft_india.yaml"
     india_yaml.write_text(yaml.safe_dump({**base, "test": str(splits_dir / "india_test.txt")}, sort_keys=False))
@@ -171,8 +209,11 @@ def main() -> None:
     best = run_dir / "weights" / "best.pt"
 
     # Test once, after training: the new domain AND the old one (did it forget?).
-    for name, yml in ((f"{run}_bharat_test", data_yaml), (f"{run}_india_test", india_yaml)):
-        sh(sys.executable, "-u", "evaluate.py", "--weights", str(best), "--data", str(yml), "--split", "test",
+    tests = [(f"{run}_bharat_test", data_yaml, best), (f"{run}_india_test", india_yaml, best)]
+    if cfg.get("eval_run_b"):  # new test split -> measure the starting model on it too (fair before/after)
+        tests.append((f"B_all_yolo26n_{run}_bharat_test", data_yaml, weights_b))
+    for name, yml, w in tests:
+        sh(sys.executable, "-u", "evaluate.py", "--weights", str(w), "--data", str(yml), "--split", "test",
            "--name", name, "--out", str(results), "--imgsz", str(cfg["imgsz"]), "--device", "0")
 
     export = WORK / "export" / run
