@@ -131,3 +131,86 @@ Plain-English notes, one section per phase, plus likely interview questions.
    A: When test data, or near-duplicates of it, gets into training, so the scores are inflated.
    Consecutive dashcam frames are near-duplicates, so splits must be made per video, not per frame. My
    splits are fixed-seed and disjoint, and a unit test checks that.
+
+---
+
+## Phase 2 — First model (Run B baseline)
+
+All numbers here come from our own run: `results/B_all_yolo26n/results.csv` and `results.png`.
+
+### 1. What "training" actually does
+- The model makes predictions on a **batch** of images (we used 32). A **loss** number measures how wrong
+  they are, and the optimiser nudges all 2.5 million weights a little to make that loss smaller.
+- **Epoch** = one full pass over all 29,365 training images (about 918 batches of 32). We ran 50 epochs,
+  about 4.5 minutes each on a T4 GPU, 3.769 hours in total.
+- **Augmentation:** every epoch YOLO shows each image slightly changed (flipped, recoloured, scaled, or
+  4 images stitched into one "mosaic"). The model never sees the exact same picture twice, so it has to learn
+  the damage itself, not memorise pixels.
+- **Warm-up:** for the first 3 epochs the learning rate starts small and ramps up. That's why validation
+  mAP50 *dipped* from 0.262 (epoch 1) to 0.154 (epoch 3) before climbing. Big early steps shake the
+  pretrained weights before they settle.
+
+### 2. The three losses (lower = better)
+| loss | what it punishes | ours: epoch 1 → 50 (train) |
+|---|---|---|
+| `box_loss` | boxes in the wrong place or wrong size | 2.171 → 1.662 |
+| `cls_loss` | wrong class (e.g. calling a pothole a crack) | 4.119 → 1.498 |
+| `l1_loss` | raw distance between predicted and true box corners | 0.0170 → 0.0135 |
+
+The numbers have no unit; only the **trend** matters, and train vs validation.
+
+### 3. Reading the curves, and overfitting
+- **Train loss** = how well it fits images it learns from. **Val loss** = how well it does on images it never trains on.
+- Healthy learning: both go down together. Our epochs 1–40: val box loss 2.133 → 1.774.
+- **Overfitting**: train loss keeps falling but val loss stops falling or rises. The model is memorising the
+  training set instead of learning general patterns. Ours shows the **first mild sign**: after epoch 40,
+  train box loss fell 1.783 → 1.662, but val box loss bottomed at 1.770 (epoch 45) and ended at 1.780. Val
+  mAP50 barely moved (0.570 → 0.579).
+- The sudden drop in train loss at epoch 41 is **not** a bug. Ultralytics turns mosaic augmentation off for
+  the last 10 epochs (`close_mosaic=10`), so training images suddenly get easier.
+- **Early stopping** (`patience=10`) would stop training if val fitness didn't improve for 10 epochs. It never
+  fired, because the score kept inching up. `best.pt` = the epoch with the best val score, not just the last one.
+
+### 4. How detection is scored
+- **IoU** (Intersection over Union) = overlap area ÷ combined area of the predicted and true box. 1 = perfect,
+  0 = no overlap. A prediction counts as **correct** if the class matches and IoU ≥ 0.5.
+- **Precision** = of the boxes the model drew, how many were real damage. "When it says pothole, is it right?"
+  Our India pothole precision is 0.539, so about half of its pothole alarms are real.
+- **Recall** = of the real damage, how much the model found. "Did it miss potholes?"
+  Our India pothole recall is 0.409, so it finds about 4 in 10 potholes.
+- **Confidence threshold** trades them off: a higher threshold means fewer, surer boxes (precision up,
+  recall down). A lower threshold means more boxes (recall up, more false alarms).
+- **AP** (average precision) = area under the precision–recall curve for one class, which summarises
+  every threshold at once. **mAP50** = mean of AP over the 4 classes, at IoU 0.5.
+  **mAP50-95** = the same averaged over strict IoU levels 0.5, 0.55 … 0.95, so boxes must also be *tight*.
+  That's why it is always lower (ours: 0.370 vs 0.166 on India).
+
+### 5. What Run B taught us (real numbers)
+- India test mAP50 **0.370** vs all-country test **0.571**: the same model does much worse on Indian roads.
+- Potholes are found least reliably (recall 0.409 India), which is bad for a pothole app, so this is the
+  number to push up in Phase 3.
+- The India transverse-crack score (0.050) comes from **only 8 examples**. That's too few to trust, so it shouldn't be quoted alone.
+- CPU speed on the laptop: median 58.1 ms per image, fine for the app (target < 1 s).
+
+### Interview questions
+1. **Q: What is an epoch, and how did you choose 50?**
+   A: One full pass over the training set. 50 is a common starting point for fine-tuning. I turned on early
+   stopping (patience 10) as a safety net, and the curves show validation mAP flattening after about 40
+   epochs, so 50 was enough. More epochs would mostly add overfitting risk.
+2. **Q: How do you spot overfitting in your training curves?**
+   A: Training loss keeps going down while validation loss stops improving or goes up. In my run, train box
+   loss fell from 1.78 to 1.66 over the last 10 epochs, but validation box loss went from its low of 1.770 to
+   1.780. That's an early sign. I keep `best.pt` (the best validation epoch) rather than the last one.
+3. **Q: Explain precision and recall for a pothole detector. Which matters more?**
+   A: Precision is how many alarms are real. Recall is how many real potholes are found. For road safety,
+   missing a pothole is worse than a false alarm, so I care more about recall. My model's pothole recall on
+   India is only 0.41, which is the main weakness I'm working on.
+4. **Q: What is mAP50, and why also report mAP50-95?**
+   A: mAP50 averages, over classes, the area under the precision–recall curve, counting a box as correct at
+   IoU ≥ 0.5. mAP50-95 repeats that at stricter overlaps up to 0.95, so it also rewards tight boxes. For
+   counting damage, mAP50 matters most. mAP50-95 shows how precise the box edges are.
+5. **Q: Your overall India mAP is 0.37. Is that good?**
+   A: It's a baseline, not a final result. The same model gets 0.57 on all countries, so Indian roads are
+   harder for it. One class has only 8 test examples, which drags the average down. I report per-class
+   numbers and compare against an India-only model (Run A) to see whether the data, not just the model, is
+   the issue.

@@ -284,7 +284,7 @@ and a suggested commit message. **Do not start the next phase until the owner sa
 - [x] `notebooks/train_kaggle.ipynb` — explained cells; train Run B (all countries) with YOLO nano
 - [x] Owner runs it on Kaggle and downloads `best.pt` + results into the repo
 - [x] `scripts/evaluate.py`; first metrics in `results/experiments.md`
-- [ ] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
+- [x] LEARNING_NOTES: epochs, loss curves, overfitting, mAP / precision / recall in simple words
 
 ### Phase 3 — Experiments + failure analysis
 - [ ] Runs A and C; full results table; 3–5 findings
