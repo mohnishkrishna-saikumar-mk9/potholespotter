@@ -115,7 +115,7 @@ The score inherits the detector's misses, so treat it as an indicator, not a sur
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-# put best.pt in models/ (see models/README.md)
+# models/best.pt is already in the repo (see models/README.md)
 streamlit run app/streamlit_app.py
 ```
 Command-line check on one image:

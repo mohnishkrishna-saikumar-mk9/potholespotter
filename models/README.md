@@ -1,6 +1,6 @@
 # models/
 
-Put the trained weights here as **`models/best.pt`** (downloaded from the Kaggle notebook output in Phase 2).
-
-`*.pt` files are gitignored. A YOLO nano `best.pt` is only ~6 MB, so we may commit it on purpose
-(`git add -f models/best.pt`) so the deployed app works. Never commit weights over 50 MB.
+- **`best.pt`** (5.5 MB) is the app's model: YOLO26n trained on all countries (Run B). It **is committed**, so
+  the hosted app (Streamlit Community Cloud) can load it. Its numbers are in `results/experiments.md`.
+- Other weights, e.g. `best_A_india.pt` (Run A), are gitignored. Download them from the Kaggle notebook output.
+- Never commit weights over 50 MB.

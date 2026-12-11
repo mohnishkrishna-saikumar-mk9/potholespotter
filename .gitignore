@@ -5,7 +5,7 @@ data/
 runs/
 
 # --- Model weights: GitHub rejects files > 100 MB and repos get slow fast.
-#     YOLO nano best.pt is ~6 MB, so we may commit that one on purpose later with `git add -f`.
+#     Exception: models/best.pt (5.5 MB, the app's model) is committed so the hosted app can load it.
 *.pt
 *.onnx
 
@@ -25,3 +25,4 @@ Thumbs.db
 # --- Streamlit secrets (never commit keys) ---
 .streamlit/secrets.toml
 build/
+!models/best.pt
