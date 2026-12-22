@@ -334,11 +334,13 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 - [x] **Run D3**: D2 forgot other countries (all-country mAP50 0.571 -> 0.467) because every replay image was
       Indian. Same as D2, but the 5,161 replay images come from ALL countries' training images. Tests: BharatPotHole
       video-split, India, all-country.
-- [ ] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
+- [x] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
       three tests; re-measure CPU speed. BharatPotHole is 640x640, so 960 enlarges it without adding detail.
+      Result: BharatPotHole 0.206 -> 0.222, India 0.385, all-country 0.443; 1.7-2x the CPU time.
 - [ ] **Run F**, split into one change per run:
-  - [ ] **F1**: Run D2 + 2,929 MWPD pothole images (training only), imgsz 640.
-  - [ ] **F2**: the best setup so far + stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+  - [x] **F1**: Run D2 + 2,929 MWPD pothole images (training only), imgsz 640.
+        Result: BharatPotHole 0.222, India 0.371, but all-country only 0.321.
+  - [ ] **F2**: Run E + stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
   - Hard negatives need no run: 4,881 of D2's 10,322 training images (47%) already have empty labels, far more than
     the planned 10%.
 - [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B

@@ -364,8 +364,9 @@ All numbers come from `results/experiments.md` (Run B, C, D, D2 and D3 sections)
 | D | fine-tune Run B on BharatPotHole + India images | done |
 | D2 | same, but BharatPotHole re-split by video | done |
 | D3 | D2, but replay images from all countries | done |
-| E | larger image size (960) | **not done** |
-| F | wet-pothole data, hard negatives, stronger augmentation | **not done** |
+| E | D2 at a larger image size (960) | done |
+| F1 | D2 + wet-pothole images | done |
+| F2 | Run E + stronger augmentation | **running** |
 
 ### 1. Fine-tuning a second time
 - Run C showed that Run B almost completely fails on BharatPotHole (mAP50 0.0248). The planned fix is to show

@@ -395,6 +395,71 @@ India only. India is 20% of that pool (5,861 images), so only about 1 in 5 repla
 4. **Limits.** One seed per run, so small gaps could partly be luck. The validation set has no non-Indian RDD2022
    images, so the best epoch was picked without looking at other countries.
 
+## Run E: image size 960 (Phase 8)
+
+Kaggle notebook `potholespotter-run-e-image-size-960`, GPU Tesla T4, 2026-12-22. Total run 8090.3 s, of which training
+1.692 h (27 epochs, stopped early; best epoch 19). Numbers copied from the Kaggle log.
+
+One change from D2: images are 960 pixels wide instead of 640, for training and testing. Batch size went from 32 to 16
+because bigger images need more GPU memory. All else is as in D2, including the India replay images.
+
+| test (mAP50) | Run B | Run D2 | Run E | E precision | E recall | E mAP50-95 |
+|---|---|---|---|---|---|---|
+| BharatPotHole, by video (1,142 images) | 0.028 | 0.206 | **0.222** | 0.364 | 0.270 | 0.078 |
+| India RDD2022 (1,204 images) | 0.370 | 0.365 | **0.385** | 0.398 | 0.387 | 0.178 |
+| All countries RDD2022 (5,757 images) | **0.571** | 0.467 | 0.443 | 0.523 | 0.442 | 0.202 |
+
+| class (mAP50) | India: D2 | India: E | All: D2 | All: E |
+|---|---|---|---|---|
+| longitudinal_crack | 0.384 | 0.365 | 0.480 | 0.478 |
+| transverse_crack (8 boxes in India) | 0.068 | 0.195 | 0.440 | 0.412 |
+| alligator_crack | 0.594 | 0.584 | 0.609 | 0.570 |
+| pothole | 0.412 | 0.397 | 0.341 | 0.312 |
+
+### Findings (Run E)
+1. **A small gain on BharatPotHole** (0.206 → 0.222). Those images are 640×640, so 960 only enlarges them.
+2. **The India gain is not real evidence.** The average rose from 0.365 to 0.385 only because transverse cracks jumped
+   from 0.068 to 0.195, and that class has just 8 test boxes. The other three classes are slightly lower than in D2.
+3. **It forgot a little more** outside India (0.467 → 0.443).
+4. **It costs time:** about 1.7 to 2 times as long per image on the laptop CPU (see "CPU speed" below).
+5. Its own best confidence threshold, picked on validation, is 0.171 (F1 0.378).
+
+## Run F1: wet potholes added to training (Phase 8)
+
+Kaggle notebook `potholespotter-run-f1-wet-potholes`, GPU Tesla T4, 2026-12-22. Total run 4609.3 s, of which training
+0.716 h (23 epochs, stopped early; best epoch 15). Numbers copied from the Kaggle log.
+
+One change from D2: 2,929 MWPD pothole images are added to the training images. Image size is 640, as in D2, so
+compare F1 with D2 and not with E.
+
+| test (mAP50) | Run B | Run D2 | Run F1 | F1 precision | F1 recall | F1 mAP50-95 |
+|---|---|---|---|---|---|---|
+| BharatPotHole, by video (1,142 images) | 0.028 | 0.206 | **0.222** | 0.356 | 0.241 | 0.074 |
+| India RDD2022 (1,204 images) | 0.370 | 0.365 | **0.371** | 0.642 | 0.337 | 0.159 |
+| All countries RDD2022 (5,757 images) | **0.571** | 0.467 | 0.321 | 0.501 | 0.337 | 0.145 |
+
+| class (mAP50) | India: D2 | India: F1 | All: D2 | All: F1 |
+|---|---|---|---|---|
+| longitudinal_crack | 0.384 | 0.389 | 0.480 | 0.403 |
+| transverse_crack (8 boxes in India) | 0.068 | 0.086 | 0.440 | 0.316 |
+| alligator_crack | 0.594 | 0.594 | 0.609 | 0.285 |
+| pothole | 0.412 | 0.415 | 0.341 | 0.281 |
+
+### Findings (Run F1)
+1. **A small gain on BharatPotHole** (0.206 → 0.222), the same score as Run E but at image size 640. India is unchanged.
+2. **It forgot far more outside India** (0.467 → 0.321). Alligator cracks fell most (0.609 → 0.285). A likely reason,
+   not tested: the new images only have pothole labels, so any crack in them teaches the model "nothing here".
+3. **We have no wet-pothole test set**, so these tests can't show whether it finds water-filled potholes better. Only
+   the rural video can hint at it.
+4. Its own best confidence threshold, picked on validation, is 0.206 (F1 0.335).
+
+### Which setup does Run F2 build on? Run E
+- E and F1 tie on BharatPotHole. E is far better on all countries (0.443 vs 0.321).
+- **The validation set says the opposite:** mAP50 0.313 for E and 0.330 for F1. It has only BharatPotHole and Indian
+  images, so it can't see the forgetting. We went with the tests here, which makes E's test scores slightly
+  optimistic.
+- One seed per run, so gaps of 0.01 to 0.02 could be luck.
+
 ## Confidence threshold: picked on validation (Phase 8)
 
 Until now every result used confidence 0.35, a default nobody had tuned. The rule is now: use the confidence where
