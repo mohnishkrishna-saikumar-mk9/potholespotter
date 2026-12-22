@@ -70,6 +70,17 @@ def hash_all(images: list[Path], what: str) -> tuple[list[Path], np.ndarray]:
     return [p for p, _ in ok], np.array([h for _, h in ok], dtype=np.uint8).reshape(-1, 32)
 
 
+def new_mwpd_images(root: Path, test_folders: list[Path]) -> list[Path]:
+    """The MWPD images that are safe to train on: not from RDD2022, and not the same picture as any test image."""
+    images, hashes = hash_all([p for p in images_in(root) if not rdd_stem(p)], "MWPD images")
+    keep = np.ones(len(images), dtype=bool)
+    for folder in test_folders:
+        others, other_hash = hash_all(images_in(folder), f"images in {folder}")
+        keep &= nearest(hashes, other_hash)[0] > MAX_DISTANCE
+    print(f"MWPD images kept: {keep.sum()} of {len(images)}", flush=True)
+    return [p for p, k in zip(images, keep) if k]
+
+
 def label_of(image: Path) -> Path:
     """.../images/train/x.jpg -> .../labels/train/x.txt"""
     parts = list(image.parts)
