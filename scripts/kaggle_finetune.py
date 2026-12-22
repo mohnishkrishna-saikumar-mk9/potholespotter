@@ -18,6 +18,9 @@ Run D2 kept India well but forgot other countries (all-country mAP50 0.571 -> 0.
 image was Indian. Config "replay_from": "all" (Run D3) samples the replay images from ALL countries' training
 images instead, and "eval_all_test" adds the all-country test to the same run.
 
+Run E goes back to D2's data and trains at "imgsz": 960. The local RDD2022 copy is shrunk to the same size as
+imgsz, so the larger photos really keep more detail (a copy shrunk to 640 px would only be blown up again).
+
 Needs as Kaggle inputs: RDD2022 YOLO, BharatPotHole, and the Run B notebook output (for B's best.pt).
     python -u kaggle_finetune.py config.json
 """
@@ -33,7 +36,7 @@ from pathlib import Path
 
 WORK = Path("/kaggle/working")
 INPUT = Path("/kaggle/input")
-RDD_LOCAL = Path("/tmp/rdd640")
+TMP = Path("/tmp")
 BHARAT_LOCAL = Path("/tmp/bharat")
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 NAMES = ["longitudinal_crack", "transverse_crack", "alligator_crack", "pothole"]
@@ -133,10 +136,12 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
     import yaml
 
     # RDD2022: shrink once to local disk, then the same India lists as Runs A/B (same seed -> same split).
-    if not (RDD_LOCAL / "val" / "images").exists():
+    # Shrink to imgsz, not always 640: at imgsz 960 a 640 px copy would have lost the detail we want to test.
+    rdd_local = TMP / f"rdd{cfg['imgsz']}"
+    if not (rdd_local / "val" / "images").exists():
         sh(sys.executable, "-u", "resize_copy.py", str(find_dir("rdd2022-yolo-crackscan-v2")),
-           "--out", str(RDD_LOCAL), "--splits", "train", "val")
-    sh(sys.executable, "-u", "make_india_split.py", str(RDD_LOCAL), "--out", str(splits_dir), "--no-box-counts")
+           "--out", str(rdd_local), "--splits", "train", "val", "--max-side", str(cfg["imgsz"]))
+    sh(sys.executable, "-u", "make_india_split.py", str(rdd_local), "--out", str(splits_dir), "--no-box-counts")
     read = lambda name: [Path(l) for l in (splits_dir / f"{name}.txt").read_text().split()]  # noqa: E731
     india_train, india_val = read("india_train"), read("india_val")
     # Replay pool: the RDD2022 images mixed in so the model is reminded of what it already knew.
@@ -227,6 +232,11 @@ def main() -> None:
     for name, yml, w in tests:
         sh(sys.executable, "-u", "evaluate.py", "--weights", str(w), "--data", str(yml), "--split", "test",
            "--name", name, "--out", str(results), "--imgsz", str(cfg["imgsz"]), "--device", "0")
+
+    # Best confidence threshold, picked on the validation images. check=False: a problem here must not cost us
+    # the trained model, which is only exported below.
+    subprocess.run([sys.executable, "-u", "pick_threshold.py", "--weights", str(best), "--data", str(data_yaml),
+                    "--name", run, "--out", str(results), "--imgsz", str(cfg["imgsz"]), "--device", "0"], check=False)
 
     export = WORK / "export" / run
     if export.exists():

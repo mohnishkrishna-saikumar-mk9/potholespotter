@@ -319,10 +319,11 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 - [x] **Run D2**: Run D found BharatPotHole's official splits leak (89 of 93 test videos also in train). Pool all
       7,074 frames and re-split **by video** 70/15/15 (seed 42); val = Bharat val + the same number of India val
       images; measure Run B on the new test too (fair before/after). Same training settings as Run D.
-- [ ] **Run D3**: D2 forgot other countries (all-country mAP50 0.571 -> 0.467) because every replay image was
+- [x] **Run D3**: D2 forgot other countries (all-country mAP50 0.571 -> 0.467) because every replay image was
       Indian. Same as D2, but the 5,161 replay images come from ALL countries' training images. Tests: BharatPotHole
       video-split, India, all-country.
-- [ ] **Run E**: Run D + imgsz 960 (batch 16). Compare with D on BharatPotHole test; re-measure CPU speed.
+- [ ] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
+      three tests; re-measure CPU speed. BharatPotHole is 640x640, so 960 enlarges it without adding detail.
 - [ ] **Run F**: Run E + MWPD wet-pothole data (profile it first) + ~10% hard negatives (empty labels) +
       stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
 - [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
