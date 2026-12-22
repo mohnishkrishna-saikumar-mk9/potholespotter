@@ -46,11 +46,16 @@ flowchart LR
 6. **Failure analysis** (`scripts/find_failures.py`): match each prediction to the labels (same class, IoU ≥ 0.5),
    save the 20 worst images, and group them by reason.
 7. **Use the model** (`src/`): `detector.py` (one image), `video.py` (every Nth video frame, annotated output video),
-   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (42 tests).
+   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (61 tests).
 
 **Road health score:** each box adds *weight × box area ÷ image area*; **score = max(0, 100 − 100 × total)**.
 For example, one pothole covering 10% of the picture costs 30 points. 80–100 Good, 50–79 Fair, 0–49 Poor. For video the score is the
 average over the checked frames. It only counts what the model detects, so missed damage makes it too optimistic.
+
+**Confidence threshold:** boxes below **0.243** are not counted. That is where F1 peaks for `models/best.pt` on its
+validation images (never the test set); `scripts/pick_threshold.py` repeats the choice for a new model. If many boxes
+fall between 0.15 and the threshold, the output adds a **"WARNING - Uncertain"** line, so a "Good" score is not
+trusted blindly.
 
 ---
 
@@ -220,13 +225,13 @@ from src.scoring import health_score
 
 model = load_model("models/best.pt")
 img = cv2.imread("road.jpg")
-dets = detect(model, img, conf=0.35)          # list of Detection(class_id, confidence, box)
+dets = detect(model, img)                     # list of Detection(class_id, confidence, box)
 print([(d.class_name, round(d.confidence, 2)) for d in dets])
 print(health_score(dets, img.shape[1], img.shape[0]))
 cv2.imwrite("out.jpg", draw(img, dets))
 ```
 
-Tests (no model or dataset needed): `python -m pytest -q` (42 tests).
+Tests (no model or dataset needed): `python -m pytest -q` (61 tests).
 
 ---
 

@@ -351,3 +351,43 @@ on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
   (domain shift: different camera angle and water-filled holes), and the score only counts what is detected.
   Fix: fine-tune on footage from the target camera, and show a warning when very few frames have detections.
 
+
+## Phase 8: picking a threshold without cheating, and the "uncertain" warning
+
+### 1. What the confidence threshold does
+The model gives every box a confidence from 0 to 1, and we ignore boxes below the threshold.
+- **Higher threshold:** fewer false alarms (precision up), more missed damage (recall down).
+- **Lower threshold:** more damage found (recall up), more false alarms (precision down).
+
+### 2. Why F1
+`F1 = 2 x precision x recall / (precision + recall)`. It is only high when **both** are high. Example: precision 0.9
+and recall 0.1 gives F1 0.18, even though their plain average is 0.5. We compute F1 at 1,000 thresholds, average the
+4 classes, smooth the curve (a single jagged point can be luck) and take the top of the hill.
+
+For Run B the top is at **0.243** (F1 0.57). The old 0.35 was a guess, and it was too strict.
+
+### 3. Why not on the test set
+The test set answers one question: how good is the model on images that influenced **nothing**? If we choose the
+threshold on it, the test images have influenced a setting, and the score is too good to be true. That is a form of
+data leakage. Validation images exist for exactly these choices: best epoch, threshold, image size.
+
+### 4. The "uncertain" warning (`src/scoring.py`)
+A missed pothole costs 0 points, so a bad road can score "Good". Boxes between 0.15 and the threshold are a hint that
+this is happening. We don't count them in the score (many are false alarms), but we warn when there are many:
+3 or more in a photo, or in at least a quarter of a video's checked frames. The model still runs only once: we ask for
+boxes down to 0.15 and split them in Python.
+
+The limits 0.15, 3 and a quarter are judgement calls, not measured. And the warning can't help when the model sees
+nothing at all, not even weakly.
+
+### Interview questions
+1. **How did you choose the confidence threshold?** The peak of the mean F1 curve on the validation set: 0.243 for the
+   shipped model. The default 0.35 had never been tuned.
+2. **Why not tune it on the test set?** Then the test score is no longer an honest estimate for new images, because the
+   test images helped choose a setting.
+3. **Is F1 always the right rule?** No. It treats a miss and a false alarm as equally bad. For road safety a miss may
+   be worse, so you could choose F2 (recall counts more) or require a minimum recall.
+4. **Does changing the threshold change mAP?** No. mAP is the area under the precision-recall curve, which already
+   covers all thresholds. The threshold changes what the user sees: boxes, counts and the health score.
+5. **Why warn instead of lowering the threshold to 0.15?** At 0.15 more false alarms would lower the score of good
+   roads. The warning keeps the score at the best trade-off and still tells the user the model is unsure.

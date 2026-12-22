@@ -2,7 +2,7 @@
 import pytest
 
 from src.detector import Detection
-from src.scoring import band, damage, health_score, video_score
+from src.scoring import band, damage, health_score, image_warning, video_score, video_warning
 
 W, H = 1000, 1000  # 1,000,000 px image -> easy fractions
 
@@ -50,3 +50,14 @@ def test_bands():
 def test_video_score_is_average():
     assert video_score([100, 50]) == 75
     assert video_score([]) == 100.0
+
+
+def test_image_warning_needs_many_weak_boxes():
+    assert image_warning(0) is None and image_warning(2) is None
+    assert "Uncertain" in image_warning(3) and "3 weak" in image_warning(3)
+
+
+def test_video_warning_counts_frames_not_boxes():
+    assert video_warning([]) is None
+    assert video_warning([50, 0, 0, 0, 0]) is None  # one messy frame of five is under a quarter
+    assert "1 of 4" in video_warning([1, 0, 0, 0])  # exactly a quarter

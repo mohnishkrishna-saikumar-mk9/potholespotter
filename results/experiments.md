@@ -349,3 +349,27 @@ Run B was measured again in the same notebook and reproduced its earlier numbers
   (B 0.370), rural video fixed. Run B: all countries 0.571 (D2 0.467).
 - Fix to try next (one change): replay images from **all** countries instead of India only, so nothing is
   "unreminded". This is the standard answer to catastrophic forgetting (rehearsal / replay).
+
+## Confidence threshold: picked on validation (Phase 8)
+
+Until now every result used confidence 0.35, a default nobody had tuned. The rule is now: use the confidence where
+the mean F1 over the 4 classes is highest on the model's own **validation** images. The test sets are not used.
+
+| model | validation images | best confidence | F1 there | source |
+|---|---|---|---|---|
+| **Run B** (`models/best.pt`) | 3,263 (all countries) | **0.243** | 0.57 | `results/B_all_yolo26n/BoxF1_curve.png` |
+| Run D2 | 1,412 (771 BharatPotHole + 641 India) | 0.227 | 0.34 | `results/D2_videosplit_bharat/BoxF1_curve.png` |
+
+- The numbers are read from the legends of the curves Ultralytics saved when it validated each `best.pt` after
+  training. No new Kaggle run was needed. `DEFAULT_CONFIDENCE` is now 0.243, because Run B is the shipped model.
+- Both peaks are well below 0.35, so the old default was hiding correct boxes.
+- The hill is flat near the top, so 0.243 is not a magic number: nearby values give almost the same F1.
+- The validation images also picked the best epoch, so their F1 is slightly optimistic. The threshold is still not
+  tuned on test data.
+- **It does not fix domain shift.** Run B's validation images are RDD2022 photos, so 0.243 is right for that kind of
+  photo, not proven for dashcam video.
+- mAP does not change, because it already averages over all confidences.
+- All video tables above used 0.35 and 0.15. **The 3 videos have not been re-run at 0.243 yet.**
+
+For a new model: `python scripts/pick_threshold.py --weights best.pt --data <its data yaml> --name <run>`. It stops
+if any validation image is also a test image.

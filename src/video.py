@@ -13,8 +13,8 @@ from typing import Callable, Optional
 import cv2
 
 from src.config import DEFAULT_CONFIDENCE, DEFAULT_FRAME_STEP, MAX_VIDEO_SECONDS
-from src.detector import Detection, detect, draw
-from src.scoring import health_score, video_score
+from src.detector import Detection, detect_with_uncertain, draw
+from src.scoring import health_score, video_score, video_warning
 
 # WebM/VP8 plays in every browser and works with the OpenCV pip wheel.
 # (H.264 .mp4 needs an extra OpenH264 DLL on Windows, so we avoid it.)
@@ -28,11 +28,16 @@ class VideoResult:
     n_frames: int
     frames: list[tuple[int, list[Detection]]] = field(default_factory=list)  # processed frames only
     frame_scores: list[float] = field(default_factory=list)
+    uncertain_counts: list[int] = field(default_factory=list)  # weak boxes per processed frame
     output_path: Optional[Path] = None
 
     @property
     def score(self) -> float:
         return video_score(self.frame_scores)
+
+    @property
+    def warning(self) -> Optional[str]:
+        return video_warning(self.uncertain_counts)
 
     @property
     def all_detections(self) -> list[Detection]:
@@ -79,9 +84,10 @@ def process_video(model, in_path: str | Path, out_path: str | Path,
         if not ok:
             break
         if i % frame_step == 0:
-            last = detect(model, frame, conf)
+            last, uncertain = detect_with_uncertain(model, frame, conf)
             result.frames.append((i, last))
             result.frame_scores.append(health_score(last, w, h))
+            result.uncertain_counts.append(len(uncertain))
         writer.write(draw(frame, last))  # skipped frames reuse the last boxes -> no flicker
         i += 1
         if progress and n_frames:
@@ -121,6 +127,8 @@ def main() -> None:
     print(f"{len(r.frames)} frames checked (every {args.step}th of {r.n_frames}), {with_boxes} with at least one box")
     print("detections per class (same damage seen in several frames counts each time):", count_by_class(dets))
     print(f"Road health score (average over checked frames): {r.score:.1f} ({band(r.score)[0]})")
+    if r.warning:
+        print(r.warning)
     print("saved", r.output_path)
     if args.csv:
         Path(args.csv).write_text(to_csv(to_rows(r.frames)), encoding="utf-8")

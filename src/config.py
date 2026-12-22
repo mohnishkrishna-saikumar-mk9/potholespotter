@@ -23,8 +23,19 @@ CLASS_COLORS_BGR: dict[int, tuple[int, int, int]] = {
 # Weights for the road health score (SPEC 6.1): worse damage counts more.
 DAMAGE_WEIGHTS: dict[int, float] = {0: 1.0, 1: 1.0, 2: 2.0, 3: 3.0}
 
-# Detections below this confidence are ignored (user can change it in the sidebar).
-DEFAULT_CONFIDENCE = 0.35
+# Detections below this confidence are ignored (change it per run with --conf).
+# 0.243 is where F1 peaks for models/best.pt (Run B) on its 3,263 VALIDATION images, never the test set:
+# see results/B_all_yolo26n/BoxF1_curve.png. It belongs to that model: after shipping other weights, pick it
+# again with scripts/pick_threshold.py.
+DEFAULT_CONFIDENCE = 0.243
+
+# "Uncertain" warning (SPEC Phase 8). Boxes from this confidence up to the threshold are too weak to count in
+# the score, but many of them mean the model may be missing damage, so a "Good" should not be trusted blindly.
+UNCERTAIN_CONFIDENCE = 0.15
+# What "many" means. Chosen by judgement, not measured: one weak box is normal noise, three in one photo is a
+# pattern. A video has many frames, so there we ask for weak boxes in at least a quarter of the checked frames.
+UNCERTAIN_MIN_BOXES = 3
+UNCERTAIN_MIN_FRAME_SHARE = 0.25
 
 # For video, run the model on every Nth frame only - 5x less work on CPU.
 DEFAULT_FRAME_STEP = 5
