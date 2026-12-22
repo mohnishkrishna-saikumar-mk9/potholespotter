@@ -5,7 +5,7 @@ data/
 runs/
 
 # --- Model weights: GitHub rejects files > 100 MB and repos get slow fast.
-#     Exception: models/best.pt (5.5 MB, the app's model) is committed so the hosted app can load it.
+#     Exceptions: the two 5.5 MB models in models/ are committed, so a clone runs straight away.
 *.pt
 *.onnx
 
@@ -26,3 +26,4 @@ Thumbs.db
 .streamlit/secrets.toml
 build/
 !models/best.pt
+!models/run_b_all_countries.pt

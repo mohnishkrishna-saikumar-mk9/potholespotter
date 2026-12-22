@@ -24,10 +24,10 @@ CLASS_COLORS_BGR: dict[int, tuple[int, int, int]] = {
 DAMAGE_WEIGHTS: dict[int, float] = {0: 1.0, 1: 1.0, 2: 2.0, 3: 3.0}
 
 # Detections below this confidence are ignored (change it per run with --conf).
-# 0.243 is where F1 peaks for models/best.pt (Run B) on its 3,263 VALIDATION images, never the test set:
-# see results/B_all_yolo26n/BoxF1_curve.png. It belongs to that model: after shipping other weights, pick it
-# again with scripts/pick_threshold.py.
-DEFAULT_CONFIDENCE = 0.243
+# 0.227 is where F1 peaks for models/best.pt (Run D2) on its 1,412 VALIDATION images, never the test set:
+# see results/D2_videosplit_bharat/BoxF1_curve.png. It belongs to that model: after shipping other weights, pick
+# it again with scripts/pick_threshold.py. For models/run_b_all_countries.pt use --conf 0.243.
+DEFAULT_CONFIDENCE = 0.227
 
 # "Uncertain" warning (SPEC Phase 8). Boxes from this confidence up to the threshold are too weak to count in
 # the score, but many of them mean the model may be missing damage, so a "Good" should not be trusted blindly.
