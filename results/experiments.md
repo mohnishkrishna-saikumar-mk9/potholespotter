@@ -515,11 +515,12 @@ the mean F1 over the 4 classes is highest on the model's own **validation** imag
 
 | model | validation images | best confidence | F1 there | source |
 |---|---|---|---|---|
-| **Run B** (`models/best.pt`) | 3,263 (all countries) | **0.243** | 0.57 | `results/B_all_yolo26n/BoxF1_curve.png` |
-| Run D2 | 1,412 (771 BharatPotHole + 641 India) | 0.227 | 0.34 | `results/D2_videosplit_bharat/BoxF1_curve.png` |
+| **Run B** (`models/run_b_all_countries.pt`) | 3,263 (all countries) | **0.243** | 0.57 | `results/B_all_yolo26n/BoxF1_curve.png` |
+| **Run D2** (`models/best.pt`) | 1,412 (771 BharatPotHole + 641 India) | **0.227** | 0.34 | `results/D2_videosplit_bharat/BoxF1_curve.png` |
 
 - The numbers are read from the legends of the curves Ultralytics saved when it validated each `best.pt` after
-  training. No new Kaggle run was needed. `DEFAULT_CONFIDENCE` is now 0.243, because Run B is the shipped model.
+  training. No new Kaggle run was needed. `DEFAULT_CONFIDENCE` is now 0.227, because Run D2
+  is the shipped model (it was 0.243 while Run B was).
 - Both peaks are well below 0.35, so the old default was hiding correct boxes.
 - The hill is flat near the top, so 0.243 is not a magic number: nearby values give almost the same F1.
 - The validation images also picked the best epoch, so their F1 is slightly optimistic. The threshold is still not
@@ -542,6 +543,26 @@ the mean F1 over the 4 classes is highest on the model's own **validation** imag
   score is still 98.5 "Good" for a wrecked road. That needs a better model (Run D2 found 209 boxes at 0.35).
 - **The warning does its job there:** the "Good" on the rural road now comes with "Uncertain".
 - The warning limits were fixed before this run and not adjusted afterwards.
+
+### The 3 videos with the shipped model (Run D2 at 0.227, CPU, every 5th frame, 2026-12-22)
+
+| clip | frames checked | frames with a box: 0.35 → 0.227 | boxes: 0.35 → 0.227 | score: 0.35 → 0.227 | "Uncertain" at 0.227? |
+|---|---|---|---|---|---|
+| city dashcam | 105 | 18 → 29 | 18 → 29 (16 alligator, 9 longitudinal, 4 pothole) | 99.1 → 98.4 Good | no |
+| camera beside the wheel | 122 | 5 → 10 | 5 → 11 pothole | 99.7 → 99.6 Good | no |
+| rural road, water-filled potholes | 41 | 41 → 41 | 209 → 404 pothole | 84.6 Good → **75.2 Fair** | **yes** (40 of 41 frames) |
+
+- The 0.35 runs gave exactly the numbers recorded in the Run D2 section, so the weights are the right ones.
+- **The rural road is no longer "Good"**: 99.8 with Run B at 0.35, now 75.2 "Fair" with a warning.
+- **It is still not "Poor", as it should be.** The score counts box area, and boxes cover a small part of the frame. We
+  did not change the score formula to get a nicer result on this one clip.
+- In 4 rural frames looked at by eye, the boxes sit on real potholes or puddles, but some overlap, so damage is partly
+  counted twice. The clips have no labels, so precision was not measured.
+
+### Shipped model
+`models/best.pt` is now **Run D2**, because the project targets Indian roads and dashcams. Run B is kept as
+`models/run_b_all_countries.pt`: it is better outside India (all-country mAP50 0.571 vs 0.467).
+Tables above that say `models/best.pt` for Run B were written before this change.
 
 For a new model: `python scripts/pick_threshold.py --weights best.pt --data <its data yaml> --name <run>`. It stops
 if any validation image is also a test image.

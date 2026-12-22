@@ -345,9 +345,10 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
   - **Best fine-tuned model: Run D2** (see results/experiments.md, "Which fine-tuned model is best?").
   - Hard negatives need no run: 4,881 of D2's 10,322 training images (47%) already have empty labels, far more than
     the planned 10%.
-- [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
-      (`models/best.pt`). Repeat with `scripts/pick_threshold.py` if Run D3/E/F replaces it.
-- [x] Re-run the 3 videos with the picked threshold (repeat when a new model is shipped).
+- [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B,
+      0.227 for Run D2. Repeat with `scripts/pick_threshold.py` for any new model.
+- [x] Re-run the 3 videos with the picked threshold (done for Run B and Run D2).
+- [x] Ship the winner: `models/best.pt` is now **Run D2**; Run B stays as `models/run_b_all_countries.pt`.
 - [x] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold
       (image: 3 or more; video: in at least a quarter of the checked frames).
 - [x] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
@@ -362,6 +363,7 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 Every number comes from `results/experiments.md`. Update them if the shipped model changes.
 
 > **PotholeSpotter – Road Damage Detection** · PyTorch, YOLO, OpenCV · [GitHub]
-> - Fine-tuned a YOLO detector on 29K+ road images (RDD2022) to find potholes and 3 crack types; reached 37.0% mAP@0.5 on Indian roads and 57.1% on the all-country test.
+> - Fine-tuned a YOLO detector on 29K+ road images (RDD2022) to find potholes and 3 crack types; reached 37.0% mAP@0.5 on Indian roads and 57.1% on the all-country test (Run B).
+> - Found that 89 of 93 test videos in a second Indian dataset (BharatPotHole) leaked into its training split; re-split it by video and fine-tuned, raising mAP@0.5 there from 2.8% to 20.6% with Indian-road accuracy almost unchanged (36.5%).
 > - Showed that multi-country training changed Indian-road mAP@0.5 by only −0.3 points vs India-only training (37.0% vs 37.3%), and analysed 20 failure cases (box grouping, low contrast, shadows).
 > - Built command-line tools that detect damage in photos and dashcam video, score road health (0–100) and export CSV reports from video; median model inference is 51.5 ms/image on a laptop CPU.

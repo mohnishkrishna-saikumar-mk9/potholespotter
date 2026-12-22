@@ -437,7 +437,7 @@ We fixed it in two ways:
   at 5,161, and India is only 20% of the all-country pool, so D3 saw far fewer Indian reminders.
 - **A limit to admit:** each run used one seed, so small gaps between runs could partly be luck.
 - **Decision:** no run wins everywhere. D2 is the India specialist, Run B is the generalist, and D3 sits in
-  between. `models/best.pt` stays Run B.
+  between. We ship D2 as `models/best.pt`, because the project targets Indian roads, and keep Run B beside it.
 
 ### 4. What the validation set is really choosing
 - `best.pt` is the epoch with the best **validation** score, so the validation images decide what "best" means.
@@ -471,8 +471,8 @@ We fixed it in two ways:
    it back to 0.532, but both Indian scores dropped, so with a fixed number of replay images it is a trade-off.
 4. **Q: Which model would you deploy, Run B or D2?**
    A: It depends on where it runs. For Indian dashcams, D2: it is much better on BharatPotHole and about equal
-   on RDD2022 India. For mixed countries, Run B. I kept Run B as the default because it is the more general
-   one. Neither is ready for safety use, since D2 still finds only about 1 in 4 BharatPotHole potholes.
+   on RDD2022 India. For mixed countries, Run B. I ship D2 as the default because the project
+   targets Indian roads, and keep Run B in the repo. Neither is ready for safety use, since D2 still finds only about 1 in 4 BharatPotHole potholes.
 5. **Q: How would you catch leakage and forgetting automatically in an MLOps pipeline?**
    A: Two gates. Before training, count the groups (here, videos) shared between splits and stop if it isn't 0.
    Before replacing a model, test the new one on every domain the old one handled and block it if any score
@@ -491,7 +491,8 @@ The model gives every box a confidence from 0 to 1, and we ignore boxes below th
 and recall 0.1 gives F1 0.18, even though their plain average is 0.5. We compute F1 at 1,000 thresholds, average the
 4 classes, smooth the curve (a single jagged point can be luck) and take the top of the hill.
 
-For Run B the top is at **0.243** (F1 0.57). The old 0.35 was a guess, and it was too strict.
+For Run B the top is at **0.243** (F1 0.57), and for the shipped Run D2 at **0.227** (F1 0.34). The old 0.35 was a guess,
+and it was too strict. Each model needs its own threshold, because two models can be differently "sure" of the same box.
 
 ### 3. Why not on the test set
 The test set answers one question: how good is the model on images that influenced **nothing**? If we choose the
@@ -508,8 +509,8 @@ The limits 0.15, 3 and a quarter are judgement calls, not measured. And the warn
 nothing at all, not even weakly.
 
 ### Interview questions
-1. **How did you choose the confidence threshold?** The peak of the mean F1 curve on the validation set: 0.243 for the
-   shipped model. The default 0.35 had never been tuned.
+1. **How did you choose the confidence threshold?** The peak of the mean F1 curve on the validation set: 0.227 for the
+   shipped model (Run D2). The default 0.35 had never been tuned.
 2. **Why not tune it on the test set?** Then the test score is no longer an honest estimate for new images, because the
    test images helped choose a setting.
 3. **Is F1 always the right rule?** No. It treats a miss and a false alarm as equally bad. For road safety a miss may

@@ -52,10 +52,14 @@ flowchart LR
 For example, one pothole covering 10% of the picture costs 30 points. 80–100 Good, 50–79 Fair, 0–49 Poor. For video the score is the
 average over the checked frames. It only counts what the model detects, so missed damage makes it too optimistic.
 
-**Confidence threshold:** boxes below **0.243** are not counted. That is where F1 peaks for `models/best.pt` on its
+**Confidence threshold:** boxes below **0.227** are not counted. That is where F1 peaks for `models/best.pt` on its
 validation images (never the test set); `scripts/pick_threshold.py` repeats the choice for a new model. If many boxes
 fall between 0.15 and the threshold, the output adds a **"WARNING - Uncertain"** line, so a "Good" score is not
 trusted blindly.
+
+**Two models are included:** `models/best.pt` (**Run D2**, the default) for Indian roads and dashcams, and
+`models/run_b_all_countries.pt` (**Run B**) for other countries, where it is clearly better (all-country mAP50 0.571 vs
+0.467). Run B's own threshold is `--conf 0.243`.
 
 ---
 
@@ -177,6 +181,17 @@ the Kaggle `pothole-videos` dataset, shown here only as test results.*
 Run B: 1), and every box on the frame below is a real water-filled pothole. The score is still too kind
 (84.6 "Good" at conf 0.35, 66.7 "Fair" at 0.15), and dry or far potholes are still missed.
 
+**With the shipped settings (Run D2, conf 0.227 picked on validation):**
+
+| clip | frames with a box | boxes | video score | "Uncertain" warning |
+|---|---|---|---|---|
+| city dashcam | 29 of 105 | 29 (16 alligator, 9 longitudinal, 4 pothole) | 98.4 Good | no |
+| camera beside the wheel | 10 of 122 | 11 pothole | 99.6 Good | no |
+| rural road full of water-filled potholes | **41 of 41** | **404 pothole** | **75.2 Fair** | **yes** |
+
+The rural road went from 99.8 "Good" to 75.2 "Fair" plus a warning. That is better but still too kind: the score
+counts box area, and even a wrecked road is mostly not covered by boxes.
+
 <img src="docs/screenshots/video_rural_B_vs_D2.jpg" width="560" alt="Same rural frame: Run B no boxes, Run D2 six pothole boxes">
 
 ### Findings
@@ -184,7 +199,7 @@ Run B: 1), and every box on the frame below is a real water-filled pothole. The 
    0.370 mAP50 on the same India test: a tie. A finds more (recall 0.425 vs 0.343) but raises more false alarms
    (precision 0.342 vs 0.416).
 2. **B is the better general model.** On the all-country test A drops to 0.138 while B gets 0.571, so
-   `models/best.pt` is Run B.
+   Run B is the model to use outside India (`models/run_b_all_countries.pt`).
 3. **Both models fail on a different Indian dataset** (BharatPotHole, mAP50 0.013 / 0.0248) **and on the demo
    videos.** These show small, far-away, often water-filled potholes from other camera angles, unlike RDD2022's
    road-facing photos. Doing well on one test set doesn't mean the model works on any Indian road.
@@ -202,7 +217,7 @@ Run B: 1), and every box on the frame below is a real water-filled pothole. The 
    BharatPotHole mAP50 from 0.028 (Run B) to 0.206 on the same test, with almost no loss on the India test
    (0.370 → 0.365). Same settings as Run D: the data made the difference.
    **But it forgot other countries:** all-country mAP50 fell from 0.571 to 0.467, because every replay image was
-   Indian. D2 is an India specialist; Run B (`models/best.pt`) stays the general model.
+   Indian. D2 is an India specialist (`models/best.pt`); Run B stays the general model (`models/run_b_all_countries.pt`).
 9. **Replaying all countries is a trade-off, not a free fix** (Run D3): the all-country score recovered from 0.467 to
    0.532 (Run B 0.571), but both Indian tests got worse than D2 (BharatPotHole 0.206 → 0.185, India 0.365 → 0.332).
    With the same number of replay images, reminding the model of more countries means fewer Indian ones.
@@ -234,9 +249,10 @@ python -m src.video path\to\clip.mp4 --csv report.csv
 ```
 Example output on the rural clip:
 ```
-41 frames checked (every 5th of 202), 1 with at least one box
-detections per class (same damage seen in several frames counts each time): {'longitudinal_crack': 0, 'transverse_crack': 0, 'alligator_crack': 0, 'pothole': 1}
-Road health score (average over checked frames): 99.8 (Good)
+41 frames checked (every 5th of 202), 41 with at least one box
+detections per class (same damage seen in several frames counts each time): {'longitudinal_crack': 0, 'transverse_crack': 0, 'alligator_crack': 0, 'pothole': 404}
+Road health score (average over checked frames): 75.2 (Fair)
+WARNING - Uncertain: possible damage the model isn't sure about (weak detections in 40 of 41 checked frames).
 ```
 
 From Python:
@@ -262,7 +278,7 @@ Tests (no model or dataset needed): `python -m pytest -q` (67 tests).
 src/          detector, video, scoring, report, config   (the model code, unit-tested)
 scripts/      profiling, label conversion, splits, training runner, evaluation, failure finder, notebook builders
 notebooks/    the 4 Kaggle notebooks
-models/       best.pt (Run B, 5.5 MB)
+models/       best.pt (Run D2, default) and run_b_all_countries.pt (Run B), 5.5 MB each
 results/      experiments.md, one folder per run (curves, confusion matrices, metric tables), failures/
 docs/         LEARNING_NOTES.md (plain-English notes + interview Q&A per phase), samples/, screenshots/
 tests/        pytest
@@ -272,7 +288,7 @@ tests/        pytest
 - **RDD2022** (Arya et al., 47k images, 6 countries). YOLO version on Kaggle:
   `sreekaraditya/rdd2022-yolo-crackscan-v2`. CC BY-SA 4.0.
 - **BharatPotHole**, Kaggle `surbhisaswatimohanty/bharatpothole`. CC BY 4.0. Testing only for Runs A–C; also used for
-  training in the Run D and D2 fine-tunes. The shipped `models/best.pt` (Run B) never trained on it.
+  training in Phase 8, so the shipped `models/best.pt` (Run D2) learned from it. Run B never trained on it.
 - **pothole-videos**, Kaggle `arnavsan7x24/pothole-videos`. Video test only.
 - **Ultralytics YOLO** is AGPL-3.0, so this repo is open source under the same terms: see [LICENSE](LICENSE).
 
