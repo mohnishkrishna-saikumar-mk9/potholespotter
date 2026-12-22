@@ -21,6 +21,10 @@ images instead, and "eval_all_test" adds the all-country test to the same run.
 Run E goes back to D2's data and trains at "imgsz": 960. The local RDD2022 copy is shrunk to the same size as
 imgsz, so the larger photos really keep more detail (a copy shrunk to 640 px would only be blown up again).
 
+Run F1 adds wet and water-filled potholes ("wet_potholes": true) to the training images only, so validation and
+all tests stay the same as in D2. The dataset also contains RDD2022 images, which are left out: some could be in
+our test set. MWPD pictures that look like a test image are left out too (see profile_mwpd.py).
+
 Needs as Kaggle inputs: RDD2022 YOLO, BharatPotHole, and the Run B notebook output (for B's best.pt).
     python -u kaggle_finetune.py config.json
 """
@@ -131,6 +135,20 @@ def write_list(path: Path, images: list[Path]) -> Path:
     return path
 
 
+def prepare_wet_potholes(rdd_local: Path) -> list[Path]:
+    """Copy the usable MWPD images and labels to local disk (YOLO wants .../images/x.jpg + .../labels/x.txt)."""
+    from profile_mwpd import label_of, new_mwpd_images
+
+    out = TMP / "mwpd"
+    for sub in ("images", "labels"):
+        (out / sub).mkdir(parents=True, exist_ok=True)
+    copied = []
+    for image in new_mwpd_images(find_dir("mwpd-rdd-india-japan-dataset"), [rdd_local / "val" / "images", BHARAT_LOCAL]):
+        copied.append(Path(shutil.copyfile(image, out / "images" / image.name)))
+        shutil.copyfile(label_of(image), out / "labels" / f"{image.stem}.txt")
+    return copied
+
+
 def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path, Path]:
     """Build the mixed train/val lists. Returns yamls whose `test` is: Bharat test, India test, all-country test."""
     import yaml
@@ -174,13 +192,15 @@ def prepare_data(cfg: dict, splits_dir: Path, results: Path) -> tuple[Path, Path
 
     n_india = round(len(b_train) * cfg["india_ratio"])
     train = b_train + sample_matched(replay_pool, n_india, cfg["seed"])
+    wet = prepare_wet_potholes(rdd_local) if cfg.get("wet_potholes") else []
+    train += wet
     # india_val_ratio: None = all 641 India val images (Run D); a number = that many per Bharat val frame, so
     # the "best epoch" is judged on both datasets, not mostly on India (Run D finding 4).
     ratio = cfg.get("india_val_ratio")
     india_val_used = india_val if ratio is None else sample_matched(india_val, round(len(b_val) * ratio), cfg["seed"])
     val = b_val + india_val_used
     counts = {"bharat_train": len(b_train), "replay_from": cfg.get("replay_from", "india"),
-              "replay_train": len(train) - len(b_train),
+              "replay_train": len(train) - len(b_train) - len(wet), "wet_train": len(wet),
               "bharat_val": len(b_val), "india_val": len(india_val_used), "bharat_test": len(b_test)}
     print("DATA", json.dumps(counts), flush=True)
     (results / "data_counts.json").write_text(json.dumps(counts, indent=2))

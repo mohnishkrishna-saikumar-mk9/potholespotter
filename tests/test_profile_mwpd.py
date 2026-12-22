@@ -2,13 +2,15 @@
 import cv2
 import numpy as np
 
-from scripts.profile_mwpd import MAX_DISTANCE, is_rdd_name, name_pattern, nearest, picture_hash
+from scripts.profile_mwpd import MAX_DISTANCE, name_pattern, nearest, picture_hash, rdd_stem
 
 
 def test_rdd_names_are_recognised():
-    assert is_rdd_name("India_000123.jpg")
-    assert is_rdd_name("Japan_012345.jpg")
-    assert not is_rdd_name("pothole_12.jpg")
+    # Real naming styles from the dataset: RDD2022 images carry the country twice, MWPD images a Roboflow hash.
+    assert rdd_stem("India_India_000123.jpg") == "India_000123"
+    assert rdd_stem("Japan_Japan_012345.jpg") == "Japan_012345"
+    assert rdd_stem("Japan_img-12_jpg.rf.0a1b.jpg") is None
+    assert rdd_stem("Japan_n12_png.rf.0a1b.jpg") is None
 
 
 def test_name_pattern_groups_numbered_files():

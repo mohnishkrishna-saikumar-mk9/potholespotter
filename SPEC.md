@@ -110,6 +110,18 @@ and the class IDs match the visible damage, so the labels look correct.
   boxes. The frames look horizontally squeezed into 640×640 (Roboflow "stretch" resize). This is a real
   domain shift from RDD2022, which makes Run C a fair test.
 
+**MWPD + RDD India/Japan** (`badri467/mwpd-rdd-india-japan-dataset`, profiled 2026-12-22 with `scripts/profile_mwpd.py`)
+- 15,164 images. **12,235 are RDD2022 images we already have**, renamed with the country twice
+  (`India_India_000123.jpg`), and **1,851 of those are in our RDD2022 test set** (1,669 in its `train` folder). Training
+  on the dataset as it comes would leak test images, so all RDD2022 images are left out.
+- The other **2,929 images are MWPD** (names like `Japan_12_jpg.rf.<hash>.jpg`, although they are not from Japan's RDD
+  images): all 640x640, 7,406 boxes, only class 3 (pothole), so no remapping. Every image has at least one box.
+- None of them is the same picture as an RDD2022 test or BharatPotHole image (perceptual hash). 357 are near copies of
+  another MWPD image, which is fine because they are only used for training.
+- By eye (15 sample images with boxes drawn): boxes sit on real potholes, some wet. Many are close-ups, and some are rotated or turned grey by
+  the dataset's author. That is a different view from a dashcam.
+- Licence on Kaggle: MIT.
+
 **pothole-videos** (`/kaggle/input/datasets/arnavsan7x24/pothole-videos`)
 - 3 videos, no labels: `cityRoad_potHoles.mp4` (22 s), `cityRoad_potHoles-side.mp4` (24 s),
   `ruralRoad_potHoles.mp4` (8 s). All 640×360 at 24–25 fps, so all fit the app's 60 s limit.
@@ -322,10 +334,17 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 - [x] **Run D3**: D2 forgot other countries (all-country mAP50 0.571 -> 0.467) because every replay image was
       Indian. Same as D2, but the 5,161 replay images come from ALL countries' training images. Tests: BharatPotHole
       video-split, India, all-country.
-- [ ] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
+- [x] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
       three tests; re-measure CPU speed. BharatPotHole is 640x640, so 960 enlarges it without adding detail.
-- [ ] **Run F**: Run E + MWPD wet-pothole data (profile it first) + ~10% hard negatives (empty labels) +
-      stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+      Result: BharatPotHole 0.206 -> 0.222, India 0.385, all-country 0.443; 1.7-2x the CPU time.
+- [x] **Run F**, split into one change per run:
+  - [x] **F1**: Run D2 + 2,929 MWPD pothole images (training only), imgsz 640.
+        Result: BharatPotHole 0.222, India 0.371, but all-country only 0.321.
+  - [x] **F2**: Run E + stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+        Result: worse than E on all three tests (BharatPotHole 0.181, India 0.341, all-country 0.423).
+  - **Best fine-tuned model: Run D2** (see results/experiments.md, "Which fine-tuned model is best?").
+  - Hard negatives need no run: 4,881 of D2's 10,322 training images (47%) already have empty labels, far more than
+    the planned 10%.
 - [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
       (`models/best.pt`). Repeat with `scripts/pick_threshold.py` if Run D3/E/F replaces it.
 - [x] Re-run the 3 videos with the picked threshold (repeat when a new model is shipped).
