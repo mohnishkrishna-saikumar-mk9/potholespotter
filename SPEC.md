@@ -327,7 +327,7 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
       stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
 - [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
       (`models/best.pt`). Repeat with `scripts/pick_threshold.py` if Run D3/E/F replaces it.
-- [ ] Re-run the 3 videos with the picked threshold.
+- [x] Re-run the 3 videos with the picked threshold (repeat when a new model is shipped).
 - [x] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold
       (image: 3 or more; video: in at least a quarter of the checked frames).
 - [ ] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.

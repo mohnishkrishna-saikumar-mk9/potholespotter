@@ -369,7 +369,21 @@ the mean F1 over the 4 classes is highest on the model's own **validation** imag
 - **It does not fix domain shift.** Run B's validation images are RDD2022 photos, so 0.243 is right for that kind of
   photo, not proven for dashcam video.
 - mAP does not change, because it already averages over all confidences.
-- All video tables above used 0.35 and 0.15. **The 3 videos have not been re-run at 0.243 yet.**
+- All video tables above used 0.35 and 0.15. The re-run at 0.243 is below.
+
+### The 3 videos at the new threshold (Run B, CPU, every 5th frame, 2026-12-22)
+
+| clip | frames checked | frames with a box: 0.35 → 0.243 | boxes: 0.35 → 0.243 | score: 0.35 → 0.243 | "Uncertain" at 0.243? |
+|---|---|---|---|---|---|
+| city dashcam | 105 | 23 → 32 | 23 → 33 (20 alligator, 11 longitudinal, 2 pothole) | 98.7 → 98.3 Good | no |
+| camera beside the wheel | 122 | 1 → 2 | 1 → 2 pothole | 99.9 → 99.6 Good | no |
+| rural road, water-filled potholes | 41 | 1 → 8 | 1 → 10 pothole | 99.8 → 98.5 Good | **yes** (15 of 41 frames) |
+
+- The 0.35 runs gave exactly the numbers recorded earlier, so the two columns compare fairly.
+- **A better threshold does not rescue Run B on the rural road.** It finds 10 pothole boxes instead of 1, but the
+  score is still 98.5 "Good" for a wrecked road. That needs a better model (Run D2 found 209 boxes at 0.35).
+- **The warning does its job there:** the "Good" on the rural road now comes with "Uncertain".
+- The warning limits were fixed before this run and not adjusted afterwards.
 
 For a new model: `python scripts/pick_threshold.py --weights best.pt --data <its data yaml> --name <run>`. It stops
 if any validation image is also a test image.
