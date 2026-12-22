@@ -29,6 +29,8 @@ def test_d3_changes_only_the_replay_images(tmp_path, monkeypatch):
     exec(next(c for c in code_cells() if "CONFIG = " in c), {})
     d3 = json.loads(Path("config.json").read_text())
     d2 = json.loads(D2_CONFIG.read_text())
-    assert (d3.pop("run_name"), d3.pop("replay_from"), d3.pop("eval_all_test")) == ("D3_replay_all", "all", True)
-    d2.pop("run_name"), d2.pop("scripts_commit")  # labels, not training settings
+    assert d3.pop("replay_from") == "all"
+    for cfg in (d2, d3):  # names and test choices do not affect the training
+        for key in ("run_name", "scripts_commit", "eval_run_b", "eval_all_test"):
+            cfg.pop(key, None)
     assert d3 == d2

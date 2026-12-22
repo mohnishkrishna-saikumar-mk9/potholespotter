@@ -19,30 +19,33 @@ cells = [
 **The one change in D3:** the replay images are picked from ALL countries' training images. It starts from Run B
 again (not from D2), with the same settings as D2, so any difference comes from that change.
 
-| test set | Run B | Run D2 | what we hope for in D3 |
-|---|---|---|---|
-| BharatPotHole, split by video | 0.028 | 0.206 | stays near D2 |
-| India (RDD2022) | 0.370 | 0.365 | stays near both |
-| All countries (RDD2022) | 0.571 | 0.467 | moves back towards Run B |
+**Result (already run):**
 
-(mAP50. Only about 1 in 5 replay images will now be Indian, so India could drop a little: that is part of the test.)
+| test set | Run B | Run D2 | Run D3 |
+|---|---|---|---|
+| BharatPotHole, split by video | 0.028 | 0.206 | 0.185 |
+| India (RDD2022) | 0.370 | 0.365 | 0.332 |
+| All countries (RDD2022) | 0.571 | 0.467 | 0.532 |
+
+(mAP50. D3 remembers other countries better, but is worse than D2 on both Indian tests. Only about 1 in 5 of its
+replay images is Indian. Full write-up: `results/experiments.md`.)
 
 Attach these inputs before running:
 1. Dataset `sreekaraditya/rdd2022-yolo-crackscan-v2` (RDD2022 YOLO)
 2. Dataset `surbhisaswatimohanty/bharatpothole`
 3. Notebook output of the Run B training notebook (gives Run B's `best.pt`). Run D2's `best.pt` is not needed.
 
-Settings: GPU T4, Internet ON. Download afterwards: `export_D3_replay_all.zip`.
+Settings: GPU T4, Internet ON. Download afterwards: `export_D3_allreplay_bharat.zip`.
 """),
     code("""
-# Run D3 settings: identical to Run D2 except replay_from (and eval_all_test, which only adds a test at the end).
+# Run D3 settings: same training as Run D2 except replay_from (the eval_ settings only choose which tests run at the end).
 # optimizer is explicit: with "auto", Ultralytics ignores lr0 on short trainings.
 # Run B used SGD with lr0 0.01, so 0.001 is 10x gentler: small steps keep what Run B already learned.
-CONFIG = {"run_name": "D3_replay_all",
+CONFIG = {"run_name": "D3_allreplay_bharat",
           "replay_from": "all",        # THE change: replay images from all countries ("india" = Run D2)
           "bharat_split": "by_video",  # no video is in two splits, so the test can't be passed by memory
           "india_val_ratio": 1.0,      # validation: as many India images as BharatPotHole frames (max 641)
-          "eval_run_b": True,          # also test Run B on the new BharatPotHole test (should give 0.028 again)
+          "eval_run_b": False,         # Run B was already measured on this BharatPotHole test in D2 (0.028)
           "eval_all_test": True,       # also test on all countries: did it forget?
           "optimizer": "SGD", "lr0": 0.001, "epochs": 30, "patience": 8,
           "imgsz": 640, "batch": 32, "seed": 42, "workers": 4, "device": 0,

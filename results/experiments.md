@@ -349,3 +349,48 @@ Run B was measured again in the same notebook and reproduced its earlier numbers
   (B 0.370), rural video fixed. Run B: all countries 0.571 (D2 0.467).
 - Fix to try next (one change): replay images from **all** countries instead of India only, so nothing is
   "unreminded". This is the standard answer to catastrophic forgetting (rehearsal / replay).
+
+## Run D3: replay images from all countries (Phase 8)
+
+Kaggle notebook `potholespotter-run-d3-all-country-replay`, GPU Tesla T4. Scripts from commit `6666352`.
+Total run 3597.1 s, of which training 0.480 h (19 epochs, stopped early; best epoch 11).
+Numbers copied from the Kaggle log; plots and `metrics/` files are not in the repo yet.
+
+One change from D2: the 5,161 replay images are sampled from all countries' training images (29,365) instead of
+India only. India is 20% of that pool (5,861 images), so only about 1 in 5 replay images is Indian.
+
+| setting | value |
+|---|---|
+| start weights | Run B `best.pt` (not D2) |
+| optimizer / lr0 | SGD / 0.001 |
+| epochs / patience | 30 / 8 (stopped after 19; best epoch 11) |
+| imgsz / batch / seed | 640 / 32 / 42 |
+| train | 5,161 BharatPotHole frames (113 videos) + 5,161 RDD2022 train images from all countries |
+| val | same as D2: 771 BharatPotHole frames + 641 RDD2022 India val images |
+| test videos shared with train / val | 0 |
+
+### All three tests, mAP50: Run B vs D2 vs D3
+
+| test | Run B | Run D2 | Run D3 | D3 precision | D3 recall | D3 mAP50-95 |
+|---|---|---|---|---|---|---|
+| BharatPotHole, by video (1,142 images) | 0.028 | **0.206** | 0.185 | 0.353 | 0.198 | 0.066 |
+| India RDD2022 (1,204 images) | **0.370** | 0.365 | 0.332 | 0.376 | 0.322 | 0.144 |
+| All countries RDD2022 (5,757 images) | **0.571** | 0.467 | 0.532 | 0.596 | 0.506 | 0.266 |
+
+### Per class, mAP50
+
+| class | India: B | India: D2 | India: D3 | All: B | All: D2 | All: D3 |
+|---|---|---|---|---|---|---|
+| longitudinal_crack | 0.406 | 0.384 | 0.350 | 0.558 | 0.480 | 0.538 |
+| transverse_crack (8 boxes in India) | 0.050 | 0.068 | 0.046 | 0.580 | 0.440 | 0.550 |
+| alligator_crack | 0.589 | 0.594 | 0.558 | 0.679 | 0.609 | 0.642 |
+| pothole | 0.436 | 0.412 | 0.376 | 0.466 | 0.341 | 0.397 |
+
+### Findings (Run D3)
+1. **It forgot less outside India.** All-country mAP50 is 0.532 vs D2's 0.467, on every class. It is still below
+   Run B (0.571), so forgetting was reduced, not removed.
+2. **It paid for that on Indian roads.** Both Indian tests are worse than D2: BharatPotHole 0.206 → 0.185 and India
+   0.365 → 0.332. The model keeps what it is reminded of, and D3 was shown far fewer Indian replay images.
+3. **No run wins everywhere.** B is best on all countries, D2 on Indian dashcam roads, D3 sits in between.
+4. **Limits.** One seed per run, so small gaps could partly be luck. The validation set has no non-Indian RDD2022
+   images, so the best epoch was picked without looking at other countries.
