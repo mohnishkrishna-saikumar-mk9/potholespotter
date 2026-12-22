@@ -1,6 +1,9 @@
 """Run D data logic: video ids, the leakage check, and matched sampling (no Kaggle, no model)."""
 from pathlib import Path
 
+import pytest
+
+from scripts import kaggle_finetune
 from scripts.kaggle_finetune import NAMES, drop_videos, leakage_report, sample_matched, video_id
 from src.config import CLASS_NAMES
 
@@ -63,3 +66,24 @@ def test_split_by_video_keeps_each_video_in_one_split():
     assert r["shared_test_train"] == r["shared_test_valid"] == r["shared_train_valid"] == 0
     assert (r["videos_train"], r["videos_valid"], r["videos_test"]) == (28, 6, 6)  # 70 / 15 / 15 of 40 videos
     assert split_by_video(list(reversed(imgs)), seed=42) == out  # input order doesn't matter
+
+
+def test_rdd_copy_is_shrunk_to_imgsz(tmp_path, monkeypatch):
+    # At imgsz 960 a copy shrunk to 640 px would throw away the detail Run E is meant to test.
+    calls = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_sh(*args):
+        calls.append(args)
+        raise Stop  # the resize is the first command; nothing after it matters here
+
+    monkeypatch.setattr(kaggle_finetune, "TMP", tmp_path)
+    monkeypatch.setattr(kaggle_finetune, "find_dir", lambda name: Path(name))
+    monkeypatch.setattr(kaggle_finetune, "sh", fake_sh)
+    with pytest.raises(Stop):
+        kaggle_finetune.prepare_data({"imgsz": 960}, tmp_path, tmp_path)
+    args = calls[0]
+    assert args[args.index("--max-side") + 1] == "960"
+    assert args[args.index("--out") + 1] == str(tmp_path / "rdd960")
