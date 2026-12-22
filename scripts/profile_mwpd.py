@@ -20,13 +20,16 @@ import cv2
 import numpy as np
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
-RDD_NAME = re.compile(r"^(India|Japan|Czech|Norway|United_States|China_Drone|China_MotorBike)_\d+")
+# RDD2022 photos were renamed with the country twice: 'India_India_000123.jpg' is our 'India_000123.jpg'.
+RDD_NAME = re.compile(r"^(?:India|Japan)_((?:India|Japan)_\d+)$")
 NAMES = ["longitudinal_crack", "transverse_crack", "alligator_crack", "pothole"]
 MAX_DISTANCE = 20  # of 256 bits: re-saved or resized copies differ by a few bits, different photos by ~100
 
 
-def is_rdd_name(image: Path | str) -> bool:
-    return bool(RDD_NAME.match(Path(image).name))
+def rdd_stem(image: Path | str) -> str | None:
+    """The RDD2022 name behind a file name, or None if it does not come from RDD2022 (= a MWPD image)."""
+    m = RDD_NAME.match(Path(image).stem)
+    return m.group(1) if m else None
 
 
 def name_pattern(image: Path | str) -> str:
@@ -108,12 +111,12 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     images = images_in(args.root)
-    rdd_named = [p for p in images if is_rdd_name(p)]
-    new = [p for p in images if not is_rdd_name(p)]
-    our_test = {p.name: p for p in images_in(next(args.rdd.rglob("val/images")))}
+    rdd_named = [p for p in images if rdd_stem(p)]
+    new = [p for p in images if not rdd_stem(p)]
+    our_test = {p.stem for p in images_in(next(args.rdd.rglob("val/images")))}
     print(f"IMAGES total {len(images)}, named like RDD2022 {len(rdd_named)}, other (MWPD) {len(new)}")
     print("LEAK by name: images of our RDD2022 test set found here:",
-          dict(Counter(p.parent.name for p in rdd_named if p.name in our_test)))
+          dict(Counter(p.parent.name for p in rdd_named if rdd_stem(p) in our_test)))
     print("PATTERNS", Counter((p.parent.name, name_pattern(p)) for p in new).most_common(25))
 
     with ThreadPoolExecutor(32) as pool:
