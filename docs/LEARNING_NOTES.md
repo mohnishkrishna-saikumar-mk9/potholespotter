@@ -356,14 +356,14 @@ on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
 
 ## Phase 8 — Fixing the failures: data leakage and forgetting (in progress)
 
-All numbers come from `results/experiments.md` (Run B, C, D and D2 sections) and
+All numbers come from `results/experiments.md` (Run B, C, D, D2 and D3 sections) and
 `results/D2_videosplit_bharat/metrics/`. More runs are planned, so this section will grow.
 
 | run | what it tries | status |
 |---|---|---|
 | D | fine-tune Run B on BharatPotHole + India images | done |
 | D2 | same, but BharatPotHole re-split by video | done |
-| D3 | D2, but replay images from all countries | **not done**: the code option exists, no results yet |
+| D3 | D2, but replay images from all countries | done |
 | E | larger image size (960) | **not done** |
 | F | wet-pothole data, hard negatives, stronger augmentation | **not done** |
 
@@ -419,28 +419,39 @@ We fixed it in two ways:
 - On the all-country test every class dropped. Transverse cracks fell most (0.580 → 0.440), then potholes
   (0.466 → 0.341).
 - **Our explanation:** every replay image was Indian, so the model was reminded of India and of nothing else.
-  The numbers fit this, but it is not proven yet. Run D3 is the test: change only the replay images (all
-  countries instead of India) and see if the all-country score recovers.
+  Run D3 tested this by changing one thing: the same number of replay images, but from all countries.
 - If we had stopped after the India test, we would have written "almost no forgetting" and been wrong.
-- **Decision:** D2 is the India specialist and Run B is the generalist. `models/best.pt` stays Run B.
+
+**What Run D3 showed (mAP50):**
+
+| test | Run B | Run D2 (India replay) | Run D3 (all-country replay) |
+|---|---|---|---|
+| BharatPotHole, new video split | 0.028 | **0.206** | 0.185 |
+| RDD2022 India | **0.370** | 0.365 | 0.332 |
+| RDD2022 all countries | **0.571** | 0.467 | 0.532 |
+
+- **The explanation held up.** With replay from all countries, the all-country score came back from 0.467 to
+  0.532. It is still below Run B, so forgetting was reduced, not removed.
+- **It was a trade-off, not a free fix.** Both Indian tests got worse than D2. The number of replay images stayed
+  at 5,161, and India is only 20% of the all-country pool, so D3 saw far fewer Indian reminders.
+- **A limit to admit:** each run used one seed, so small gaps between runs could partly be luck.
+- **Decision:** no run wins everywhere. D2 is the India specialist, Run B is the generalist, and D3 sits in
+  between. `models/best.pt` stays Run B.
 
 ### 4. What the validation set is really choosing
 - `best.pt` is the epoch with the best **validation** score, so the validation images decide what "best" means.
 - In Run D, 641 of the 710 validation images were RDD2022 India. The "best epoch" was picked mostly on India
   performance, although the goal was BharatPotHole.
 - D2 balanced it: 771 BharatPotHole + 641 India images.
-- D2's validation set still has no images from other countries, so training gave no warning about the
+- D2's validation set still has no RDD2022 images from other countries, so training gave no warning about the
   all-country drop. Only the extra test showed it.
 
-### 5. Picking a confidence threshold without cheating (not done yet)
-- The threshold changes the story a lot. On the rural video, D2 finds 209 pothole boxes at confidence 0.35 and
-  607 at 0.15. The road score goes from 84.6 "Good" to 66.7 "Fair".
-- It is tempting to pick the threshold that looks best on the test set or on that video. That is **a small
-  leak too**: a choice made on test data makes the test score too optimistic.
-- The plan is to pick the threshold with the highest **F1** (one number that balances precision and recall) on
-  the **validation** set, fix it, and only then look at the test.
-- The same care applies to our runs. We planned D3 *because of* a test result, so the test sets are no longer
-  completely untouched. A brand-new set, such as our own road video with labels, would be the cleanest final check.
+### 5. Reusing the test set is a small leak too
+- A test set is only fully honest while it influences nothing. We planned D3 *because of* a test result, so our
+  test sets are no longer completely untouched.
+- Each decision made from a test score makes later scores on that test a little too optimistic.
+- That is why settings such as the best epoch and the confidence threshold are chosen on **validation** images.
+- A brand-new set, such as our own road video with labels, would be the cleanest final check.
 
 ### Interview questions
 1. **Q: Tell me about a time you found a problem in your data.**
@@ -455,8 +466,8 @@ We fixed it in two ways:
 3. **Q: What is catastrophic forgetting, and did you see it?**
    A: It is when training on new data overwrites what a model knew. Yes: after fine-tuning, my model improved
    on BharatPotHole (0.028 to 0.206) and held on India (0.370 to 0.365), but fell from 0.571 to 0.467 on the
-   all-country test. I had mixed in old images as replay, but only Indian ones. I think that is the cause, and
-   the next run, with replay from all countries, is designed to test it.
+   all-country test. I had mixed in old images as replay, but only Indian ones. Replay from all countries brought
+   it back to 0.532, but both Indian scores dropped, so with a fixed number of replay images it is a trade-off.
 4. **Q: Which model would you deploy, Run B or D2?**
    A: It depends on where it runs. For Indian dashcams, D2: it is much better on BharatPotHole and about equal
    on RDD2022 India. For mixed countries, Run B. I kept Run B as the default because it is the more general
