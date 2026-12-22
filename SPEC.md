@@ -326,9 +326,12 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
       three tests; re-measure CPU speed. BharatPotHole is 640x640, so 960 enlarges it without adding detail.
 - [ ] **Run F**: Run E + MWPD wet-pothole data (profile it first) + ~10% hard negatives (empty labels) +
       stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
-- [ ] Pick the confidence threshold where F1 is highest on the **validation** set only; re-run the 3 videos.
-- [ ] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold.
-- [ ] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
+- [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
+      (`models/best.pt`). Repeat with `scripts/pick_threshold.py` if Run D3/E/F replaces it.
+- [x] Re-run the 3 videos with the picked threshold (repeat when a new model is shipped).
+- [x] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold
+      (image: 3 or more; video: in at least a quarter of the checked frames).
+- [x] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
 
 ### Phase 7 — Optional: make it fast (bridge to MLOps / edge roles)
 - [ ] Export to ONNX; INT8 quantization; table of size / speed / accuracy (PyTorch vs ONNX vs INT8)
@@ -336,8 +339,10 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 
 ---
 
-## 11. Resume bullets (fill in real numbers at the end)
-> **PotholeSpotter – Road Damage Detection App** · PyTorch, YOLO, OpenCV, Streamlit · [Live] [GitHub]
-> - Fine-tuned a YOLO detector on 47K+ road images (RDD2022) to find potholes and 3 crack types; reached __% mAP@0.5 on Indian roads.
-> - Showed that multi-country training changed Indian-road accuracy by __ points vs India-only training, and analysed 20 failure cases (shadows, wet roads, blur).
-> - Built a Streamlit app that detects damage in photos and dashcam video, scores road health (0–100) and exports CSV reports; runs at __ ms/image on CPU.
+## 11. Resume bullets
+Every number comes from `results/experiments.md`. Update them if the shipped model changes.
+
+> **PotholeSpotter – Road Damage Detection** · PyTorch, YOLO, OpenCV · [GitHub]
+> - Fine-tuned a YOLO detector on 29K+ road images (RDD2022) to find potholes and 3 crack types; reached 37.0% mAP@0.5 on Indian roads and 57.1% on the all-country test.
+> - Showed that multi-country training changed Indian-road mAP@0.5 by only −0.3 points vs India-only training (37.0% vs 37.3%), and analysed 20 failure cases (box grouping, low contrast, shadows).
+> - Built command-line tools that detect damage in photos and dashcam video, score road health (0–100) and export CSV reports from video; median model inference is 51.5 ms/image on a laptop CPU.

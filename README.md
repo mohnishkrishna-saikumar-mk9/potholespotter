@@ -46,11 +46,16 @@ flowchart LR
 6. **Failure analysis** (`scripts/find_failures.py`): match each prediction to the labels (same class, IoU ≥ 0.5),
    save the 20 worst images, and group them by reason.
 7. **Use the model** (`src/`): `detector.py` (one image), `video.py` (every Nth video frame, annotated output video),
-   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (42 tests).
+   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (67 tests).
 
 **Road health score:** each box adds *weight × box area ÷ image area*; **score = max(0, 100 − 100 × total)**.
 For example, one pothole covering 10% of the picture costs 30 points. 80–100 Good, 50–79 Fair, 0–49 Poor. For video the score is the
 average over the checked frames. It only counts what the model detects, so missed damage makes it too optimistic.
+
+**Confidence threshold:** boxes below **0.243** are not counted. That is where F1 peaks for `models/best.pt` on its
+validation images (never the test set); `scripts/pick_threshold.py` repeats the choice for a new model. If many boxes
+fall between 0.15 and the threshold, the output adds a **"WARNING - Uncertain"** line, so a "Good" score is not
+trusted blindly.
 
 ---
 
@@ -65,6 +70,7 @@ disk with `%%writefile`, runs them, and zips the outputs for download.
 | [`notebooks/01_profile_kaggle.ipynb`](notebooks/01_profile_kaggle.ipynb) | Phase 1: profile the 3 datasets (label format, class counts, sizes, sample images) | RDD2022 YOLO, BharatPotHole, pothole-videos | profile reports + sample images (`docs/samples/`) |
 | [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) | Phase 2: **Run B**: train on all countries, evaluate on India + all-country test | RDD2022 YOLO | `best.pt`, `results.csv`, plots, metric tables (`results/B_all_yolo26n/`) |
 | [`notebooks/phase3_kaggle.ipynb`](notebooks/phase3_kaggle.ipynb) | Phase 3: **Run A** (India only), **Run C** (BharatPotHole test), 20 failure cases | RDD2022 YOLO, BharatPotHole, Run B notebook output | `results/A_india_yolo26n/`, Run C tables, `results/failures/` |
+| [`notebooks/02_profile_mwpd_kaggle.ipynb`](notebooks/02_profile_mwpd_kaggle.ipynb) | Phase 8: profile the wet-pothole dataset for Run F and check it for images from our test sets | MWPD + RDD India/Japan, RDD2022 YOLO, BharatPotHole | log + 3 contact sheets |
 | [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: fine-tune Run B on BharatPotHole + replay images from RDD2022, with a video-leakage check. Now set to **Run E** (image size 960; not run yet) | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_E_finetune_960.zip` |
 
 **Run one yourself:** on kaggle.com, *Create → New Notebook → File → Import Notebook*, upload the `.ipynb`,
@@ -226,13 +232,13 @@ from src.scoring import health_score
 
 model = load_model("models/best.pt")
 img = cv2.imread("road.jpg")
-dets = detect(model, img, conf=0.35)          # list of Detection(class_id, confidence, box)
+dets = detect(model, img)                     # list of Detection(class_id, confidence, box)
 print([(d.class_name, round(d.confidence, 2)) for d in dets])
 print(health_score(dets, img.shape[1], img.shape[0]))
 cv2.imwrite("out.jpg", draw(img, dets))
 ```
 
-Tests (no model or dataset needed): `python -m pytest -q` (52 tests).
+Tests (no model or dataset needed): `python -m pytest -q` (67 tests).
 
 ---
 
@@ -240,7 +246,7 @@ Tests (no model or dataset needed): `python -m pytest -q` (52 tests).
 ```
 src/          detector, video, scoring, report, config   (the model code, unit-tested)
 scripts/      profiling, label conversion, splits, training runner, evaluation, failure finder, notebook builders
-notebooks/    the 3 Kaggle notebooks
+notebooks/    the 4 Kaggle notebooks
 models/       best.pt (Run B, 5.5 MB)
 results/      experiments.md, one folder per run (curves, confusion matrices, metric tables), failures/
 docs/         LEARNING_NOTES.md (plain-English notes + interview Q&A per phase), samples/, screenshots/
@@ -250,9 +256,10 @@ tests/        pytest
 ## Datasets and licences
 - **RDD2022** (Arya et al., 47k images, 6 countries). YOLO version on Kaggle:
   `sreekaraditya/rdd2022-yolo-crackscan-v2`. CC BY-SA 4.0.
-- **BharatPotHole**, Kaggle `surbhisaswatimohanty/bharatpothole`. Testing only.
+- **BharatPotHole**, Kaggle `surbhisaswatimohanty/bharatpothole`. CC BY 4.0. Testing only for Runs A–C; also used for
+  training in the Run D and D2 fine-tunes. The shipped `models/best.pt` (Run B) never trained on it.
 - **pothole-videos**, Kaggle `arnavsan7x24/pothole-videos`. Video test only.
-- **Ultralytics YOLO** is AGPL-3.0, so this repo is open source under the same terms.
+- **Ultralytics YOLO** is AGPL-3.0, so this repo is open source under the same terms: see [LICENSE](LICENSE).
 
 ## What I learned
 Transfer learning, reading loss curves and spotting overfitting, precision vs recall vs mAP, why test data must

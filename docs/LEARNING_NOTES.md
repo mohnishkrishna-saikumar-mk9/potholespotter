@@ -351,3 +351,169 @@ on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
   (domain shift: different camera angle and water-filled holes), and the score only counts what is detected.
   Fix: fine-tune on footage from the target camera, and show a warning when very few frames have detections.
 
+
+---
+
+## Phase 8 — Fixing the failures: data leakage and forgetting (in progress)
+
+All numbers come from `results/experiments.md` (Run B, C, D, D2 and D3 sections) and
+`results/D2_videosplit_bharat/metrics/`. More runs are planned, so this section will grow.
+
+| run | what it tries | status |
+|---|---|---|
+| D | fine-tune Run B on BharatPotHole + India images | done |
+| D2 | same, but BharatPotHole re-split by video | done |
+| D3 | D2, but replay images from all countries | done |
+| E | larger image size (960) | **not done** |
+| F | wet-pothole data, hard negatives, stronger augmentation | **not done** |
+
+### 1. Fine-tuning a second time
+- Run C showed that Run B almost completely fails on BharatPotHole (mAP50 0.0248). The planned fix is to show
+  the model some of that data.
+- We don't start again from COCO. We start from **Run B's own weights**, which already know road damage, and
+  train a bit more on the new images.
+- The learning rate is **10× lower** than in Run B (0.001 vs 0.01). Big steps would overwrite what the model
+  already knows; small steps adjust it.
+- We set `optimizer=SGD` ourselves, because with `optimizer=auto` Ultralytics ignores the learning rate we give it.
+
+### 2. Data leakage: the test was not really unseen
+- In Phase 1 we warned that neighbouring video frames look almost the same, so splits must be made **by video**.
+  Before training on BharatPotHole we checked its official splits, and they break this rule:
+  **89 of the 93 test videos also have frames in train**.
+- **Why it matters:** train on frame 21, test on frame 22, and the model can score well by remembering that
+  piece of road. The score goes up, but the model is no better on a new road. Nothing crashes to warn you.
+- **How we found it:** the video's name is inside each file name (`<video>_frame_00021...`). `video_id()` in
+  `scripts/kaggle_finetune.py` cuts it out, and `leakage_report()` counts the videos that two splits share.
+- Run C is **not** affected. Runs A and B never trained on BharatPotHole, so they had nothing to remember.
+
+We fixed it in two ways:
+
+| | Run D: remove the leaking frames | Run D2: split again by video |
+|---|---|---|
+| how | drop train/valid frames whose video is in test | pool all 7,074 frames, give each video to one split |
+| BharatPotHole training frames | 395 (4,672 of 5,067 dropped) | 5,161 |
+| videos shared between test and train | 0 | 0 |
+| test set | the official one (662 images) | a new one (1,142 images, 25 videos) |
+| BharatPotHole mAP50, Run B → this run | 0.0248 → 0.068 | 0.028 → **0.206** |
+
+- D was honest but had very little left to learn from. D2 is just as clean and keeps every frame.
+- **Don't compare 0.068 with 0.206 directly.** They come from different test sets. That is why we measured Run B
+  again on D2's new test: 0.028 → 0.206 on the same images is the fair before/after, about 7× higher.
+- 0.206 is a real gain but still weak. Recall is 0.252, so the model finds about 1 in 4 potholes.
+- **A limit to admit:** we group by video name. If two different videos show the same road, our check can't see it.
+
+### 3. Catastrophic forgetting: learning the new, losing the old
+- A network keeps everything it knows in the same weights. Training on new data changes those weights, and
+  nothing in the loss protects old skills that the new data doesn't show. Losing them is called
+  **catastrophic forgetting**.
+- The usual defence is **replay** (also called rehearsal): mix some old data into the new training set as a
+  reminder. D2 used 5,161 BharatPotHole frames + 5,161 RDD2022 **India** images.
+- You only see forgetting if you **test on the old data too**. D2 on three tests:
+
+| test (mAP50) | Run B (before) | Run D2 (after) | what happened |
+|---|---|---|---|
+| BharatPotHole, new video split | 0.028 | **0.206** | learned the new domain |
+| RDD2022 India | 0.370 | 0.365 | almost nothing lost |
+| RDD2022 all countries | **0.571** | 0.467 | **forgot a lot** |
+
+- On the all-country test every class dropped. Transverse cracks fell most (0.580 → 0.440), then potholes
+  (0.466 → 0.341).
+- **Our explanation:** every replay image was Indian, so the model was reminded of India and of nothing else.
+  Run D3 tested this by changing one thing: the same number of replay images, but from all countries.
+- If we had stopped after the India test, we would have written "almost no forgetting" and been wrong.
+
+**What Run D3 showed (mAP50):**
+
+| test | Run B | Run D2 (India replay) | Run D3 (all-country replay) |
+|---|---|---|---|
+| BharatPotHole, new video split | 0.028 | **0.206** | 0.185 |
+| RDD2022 India | **0.370** | 0.365 | 0.332 |
+| RDD2022 all countries | **0.571** | 0.467 | 0.532 |
+
+- **The explanation held up.** With replay from all countries, the all-country score came back from 0.467 to
+  0.532. It is still below Run B, so forgetting was reduced, not removed.
+- **It was a trade-off, not a free fix.** Both Indian tests got worse than D2. The number of replay images stayed
+  at 5,161, and India is only 20% of the all-country pool, so D3 saw far fewer Indian reminders.
+- **A limit to admit:** each run used one seed, so small gaps between runs could partly be luck.
+- **Decision:** no run wins everywhere. D2 is the India specialist, Run B is the generalist, and D3 sits in
+  between. `models/best.pt` stays Run B.
+
+### 4. What the validation set is really choosing
+- `best.pt` is the epoch with the best **validation** score, so the validation images decide what "best" means.
+- In Run D, 641 of the 710 validation images were RDD2022 India. The "best epoch" was picked mostly on India
+  performance, although the goal was BharatPotHole.
+- D2 balanced it: 771 BharatPotHole + 641 India images.
+- D2's validation set still has no RDD2022 images from other countries, so training gave no warning about the
+  all-country drop. Only the extra test showed it.
+
+### 5. Reusing the test set is a small leak too
+- A test set is only fully honest while it influences nothing. We planned D3 *because of* a test result, so our
+  test sets are no longer completely untouched.
+- Each decision made from a test score makes later scores on that test a little too optimistic.
+- That is why settings such as the best epoch and the confidence threshold are chosen on **validation** images.
+- A brand-new set, such as our own road video with labels, would be the cleanest final check.
+
+### Interview questions
+1. **Q: Tell me about a time you found a problem in your data.**
+   A: I wanted to fine-tune on BharatPotHole, which is made of dashcam video frames. Before training I counted
+   videos shared between its official splits, and 89 of the 93 test videos were also in train. A score on that
+   split would mostly measure memory. I pooled all 7,074 frames, split them again by video, checked that the
+   overlap was 0, and measured my old model on the new test so the comparison stayed fair.
+2. **Q: Why not just remove the leaking frames?**
+   A: I tried that first, in Run D. It dropped 4,672 of 5,067 training frames and left 395, and mAP50 only
+   reached 0.068. Splitting by video removes the leak without throwing data away: 5,161 training frames. The
+   cost is a new test set, so I had to re-measure the baseline on it: 0.028 before, 0.206 after.
+3. **Q: What is catastrophic forgetting, and did you see it?**
+   A: It is when training on new data overwrites what a model knew. Yes: after fine-tuning, my model improved
+   on BharatPotHole (0.028 to 0.206) and held on India (0.370 to 0.365), but fell from 0.571 to 0.467 on the
+   all-country test. I had mixed in old images as replay, but only Indian ones. Replay from all countries brought
+   it back to 0.532, but both Indian scores dropped, so with a fixed number of replay images it is a trade-off.
+4. **Q: Which model would you deploy, Run B or D2?**
+   A: It depends on where it runs. For Indian dashcams, D2: it is much better on BharatPotHole and about equal
+   on RDD2022 India. For mixed countries, Run B. I kept Run B as the default because it is the more general
+   one. Neither is ready for safety use, since D2 still finds only about 1 in 4 BharatPotHole potholes.
+5. **Q: How would you catch leakage and forgetting automatically in an MLOps pipeline?**
+   A: Two gates. Before training, count the groups (here, videos) shared between splits and stop if it isn't 0.
+   Before replacing a model, test the new one on every domain the old one handled and block it if any score
+   drops more than an agreed limit. My script already writes the overlap to `leakage.json` each run; the
+   automatic stop and the release gate are things I would add.
+
+## Phase 8 (continued) — picking a threshold without cheating, and the "uncertain" warning
+
+### 1. What the confidence threshold does
+The model gives every box a confidence from 0 to 1, and we ignore boxes below the threshold.
+- **Higher threshold:** fewer false alarms (precision up), more missed damage (recall down).
+- **Lower threshold:** more damage found (recall up), more false alarms (precision down).
+
+### 2. Why F1
+`F1 = 2 x precision x recall / (precision + recall)`. It is only high when **both** are high. Example: precision 0.9
+and recall 0.1 gives F1 0.18, even though their plain average is 0.5. We compute F1 at 1,000 thresholds, average the
+4 classes, smooth the curve (a single jagged point can be luck) and take the top of the hill.
+
+For Run B the top is at **0.243** (F1 0.57). The old 0.35 was a guess, and it was too strict.
+
+### 3. Why not on the test set
+The test set answers one question: how good is the model on images that influenced **nothing**? If we choose the
+threshold on it, the test images have influenced a setting, and the score is too good to be true. That is a form of
+data leakage. Validation images exist for exactly these choices: best epoch, threshold, image size.
+
+### 4. The "uncertain" warning (`src/scoring.py`)
+A missed pothole costs 0 points, so a bad road can score "Good". Boxes between 0.15 and the threshold are a hint that
+this is happening. We don't count them in the score (many are false alarms), but we warn when there are many:
+3 or more in a photo, or in at least a quarter of a video's checked frames. The model still runs only once: we ask for
+boxes down to 0.15 and split them in Python.
+
+The limits 0.15, 3 and a quarter are judgement calls, not measured. And the warning can't help when the model sees
+nothing at all, not even weakly.
+
+### Interview questions
+1. **How did you choose the confidence threshold?** The peak of the mean F1 curve on the validation set: 0.243 for the
+   shipped model. The default 0.35 had never been tuned.
+2. **Why not tune it on the test set?** Then the test score is no longer an honest estimate for new images, because the
+   test images helped choose a setting.
+3. **Is F1 always the right rule?** No. It treats a miss and a false alarm as equally bad. For road safety a miss may
+   be worse, so you could choose F2 (recall counts more) or require a minimum recall.
+4. **Does changing the threshold change mAP?** No. mAP is the area under the precision-recall curve, which already
+   covers all thresholds. The threshold changes what the user sees: boxes, counts and the health score.
+5. **Why warn instead of lowering the threshold to 0.15?** At 0.15 more false alarms would lower the score of good
+   roads. The warning keeps the score at the best trade-off and still tells the user the model is unsure.
