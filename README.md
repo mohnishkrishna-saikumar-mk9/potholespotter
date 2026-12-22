@@ -46,7 +46,7 @@ flowchart LR
 6. **Failure analysis** (`scripts/find_failures.py`): match each prediction to the labels (same class, IoU ≥ 0.5),
    save the 20 worst images, and group them by reason.
 7. **Use the model** (`src/`): `detector.py` (one image), `video.py` (every Nth video frame, annotated output video),
-   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (42 tests).
+   `scoring.py` (health score), `report.py` (CSV). This code is unit-tested without the real model (50 tests).
 
 **Road health score:** each box adds *weight × box area ÷ image area*; **score = max(0, 100 − 100 × total)**.
 For example, one pothole covering 10% of the picture costs 30 points. 80–100 Good, 50–79 Fair, 0–49 Poor. For video the score is the
@@ -226,7 +226,7 @@ print(health_score(dets, img.shape[1], img.shape[0]))
 cv2.imwrite("out.jpg", draw(img, dets))
 ```
 
-Tests (no model or dataset needed): `python -m pytest -q` (42 tests).
+Tests (no model or dataset needed): `python -m pytest -q` (50 tests).
 
 ---
 
@@ -234,7 +234,7 @@ Tests (no model or dataset needed): `python -m pytest -q` (42 tests).
 ```
 src/          detector, video, scoring, report, config   (the model code, unit-tested)
 scripts/      profiling, label conversion, splits, training runner, evaluation, failure finder, notebook builders
-notebooks/    the 3 Kaggle notebooks
+notebooks/    the 4 Kaggle notebooks
 models/       best.pt (Run B, 5.5 MB)
 results/      experiments.md, one folder per run (curves, confusion matrices, metric tables), failures/
 docs/         LEARNING_NOTES.md (plain-English notes + interview Q&A per phase), samples/, screenshots/
@@ -244,9 +244,10 @@ tests/        pytest
 ## Datasets and licences
 - **RDD2022** (Arya et al., 47k images, 6 countries). YOLO version on Kaggle:
   `sreekaraditya/rdd2022-yolo-crackscan-v2`. CC BY-SA 4.0.
-- **BharatPotHole**, Kaggle `surbhisaswatimohanty/bharatpothole`. Testing only.
+- **BharatPotHole**, Kaggle `surbhisaswatimohanty/bharatpothole`. CC BY 4.0. Testing only for Runs A–C; also used for
+  training in the Run D and D2 fine-tunes. The shipped `models/best.pt` (Run B) never trained on it.
 - **pothole-videos**, Kaggle `arnavsan7x24/pothole-videos`. Video test only.
-- **Ultralytics YOLO** is AGPL-3.0, so this repo is open source under the same terms.
+- **Ultralytics YOLO** is AGPL-3.0, so this repo is open source under the same terms: see [LICENSE](LICENSE).
 
 ## What I learned
 Transfer learning, reading loss curves and spotting overfitting, precision vs recall vs mAP, why test data must

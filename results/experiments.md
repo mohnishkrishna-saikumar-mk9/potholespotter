@@ -53,7 +53,7 @@ All numbers below are copied exactly from the Kaggle run logs. Nothing is rounde
   (max 86.0 ms), covering load + resize + model + NMS. SPEC NFR-1 target is < 1 s per image, so it passes.
 
 ### Files
-- `models/best.pt` (5.5 MB, not in git, see `.gitignore`)
+- `models/best.pt` (5.5 MB, committed to the repo)
 - `results/B_all_yolo26n/`: `results.csv` (loss and mAP per epoch), `results.png` (training curves),
   confusion matrices, PR/F1 curves, `val_batch*_pred.jpg` vs `*_labels.jpg`, `args.yaml`, `config.json`,
   `metrics/` (the two test tables + `splits.txt`)
