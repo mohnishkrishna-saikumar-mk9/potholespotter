@@ -325,9 +325,12 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 - [ ] **Run E**: Run D + imgsz 960 (batch 16). Compare with D on BharatPotHole test; re-measure CPU speed.
 - [ ] **Run F**: Run E + MWPD wet-pothole data (profile it first) + ~10% hard negatives (empty labels) +
       stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
-- [ ] Pick the confidence threshold where F1 is highest on the **validation** set only; re-run the 3 videos.
-- [ ] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold.
-- [ ] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
+- [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B
+      (`models/best.pt`). Repeat with `scripts/pick_threshold.py` if Run D3/E/F replaces it.
+- [x] Re-run the 3 videos with the picked threshold (repeat when a new model is shipped).
+- [x] "Uncertain" warning in the score output when many detections fall between conf 0.15 and the threshold
+      (image: 3 or more; video: in at least a quarter of the checked frames).
+- [x] LEARNING_NOTES: fine-tuning, catastrophic forgetting, data leakage, picking a threshold without cheating.
 
 ### Phase 7 — Optional: make it fast (bridge to MLOps / edge roles)
 - [ ] Export to ONNX; INT8 quantization; table of size / speed / accuracy (PyTorch vs ONNX vs INT8)

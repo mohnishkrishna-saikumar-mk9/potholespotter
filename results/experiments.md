@@ -349,3 +349,41 @@ Run B was measured again in the same notebook and reproduced its earlier numbers
   (B 0.370), rural video fixed. Run B: all countries 0.571 (D2 0.467).
 - Fix to try next (one change): replay images from **all** countries instead of India only, so nothing is
   "unreminded". This is the standard answer to catastrophic forgetting (rehearsal / replay).
+
+## Confidence threshold: picked on validation (Phase 8)
+
+Until now every result used confidence 0.35, a default nobody had tuned. The rule is now: use the confidence where
+the mean F1 over the 4 classes is highest on the model's own **validation** images. The test sets are not used.
+
+| model | validation images | best confidence | F1 there | source |
+|---|---|---|---|---|
+| **Run B** (`models/best.pt`) | 3,263 (all countries) | **0.243** | 0.57 | `results/B_all_yolo26n/BoxF1_curve.png` |
+| Run D2 | 1,412 (771 BharatPotHole + 641 India) | 0.227 | 0.34 | `results/D2_videosplit_bharat/BoxF1_curve.png` |
+
+- The numbers are read from the legends of the curves Ultralytics saved when it validated each `best.pt` after
+  training. No new Kaggle run was needed. `DEFAULT_CONFIDENCE` is now 0.243, because Run B is the shipped model.
+- Both peaks are well below 0.35, so the old default was hiding correct boxes.
+- The hill is flat near the top, so 0.243 is not a magic number: nearby values give almost the same F1.
+- The validation images also picked the best epoch, so their F1 is slightly optimistic. The threshold is still not
+  tuned on test data.
+- **It does not fix domain shift.** Run B's validation images are RDD2022 photos, so 0.243 is right for that kind of
+  photo, not proven for dashcam video.
+- mAP does not change, because it already averages over all confidences.
+- All video tables above used 0.35 and 0.15. The re-run at 0.243 is below.
+
+### The 3 videos at the new threshold (Run B, CPU, every 5th frame, 2026-12-22)
+
+| clip | frames checked | frames with a box: 0.35 → 0.243 | boxes: 0.35 → 0.243 | score: 0.35 → 0.243 | "Uncertain" at 0.243? |
+|---|---|---|---|---|---|
+| city dashcam | 105 | 23 → 32 | 23 → 33 (20 alligator, 11 longitudinal, 2 pothole) | 98.7 → 98.3 Good | no |
+| camera beside the wheel | 122 | 1 → 2 | 1 → 2 pothole | 99.9 → 99.6 Good | no |
+| rural road, water-filled potholes | 41 | 1 → 8 | 1 → 10 pothole | 99.8 → 98.5 Good | **yes** (15 of 41 frames) |
+
+- The 0.35 runs gave exactly the numbers recorded earlier, so the two columns compare fairly.
+- **A better threshold does not rescue Run B on the rural road.** It finds 10 pothole boxes instead of 1, but the
+  score is still 98.5 "Good" for a wrecked road. That needs a better model (Run D2 found 209 boxes at 0.35).
+- **The warning does its job there:** the "Good" on the rural road now comes with "Uncertain".
+- The warning limits were fixed before this run and not adjusted afterwards.
+
+For a new model: `python scripts/pick_threshold.py --weights best.pt --data <its data yaml> --name <run>`. It stops
+if any validation image is also a test image.

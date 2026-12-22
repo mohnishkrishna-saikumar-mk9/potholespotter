@@ -14,7 +14,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.config import CLASS_COLORS_BGR, CLASS_NAMES, DEFAULT_CONFIDENCE, MODEL_PATH
+from src.config import CLASS_COLORS_BGR, CLASS_NAMES, DEFAULT_CONFIDENCE, MODEL_PATH, UNCERTAIN_CONFIDENCE
 
 
 @dataclass
@@ -51,6 +51,16 @@ def detect(model, image_bgr: np.ndarray, conf: float = DEFAULT_CONFIDENCE) -> li
     return to_detections(boxes.xyxy.cpu().numpy(), boxes.cls.cpu().numpy(), boxes.conf.cpu().numpy())
 
 
+def detect_with_uncertain(model, image_bgr: np.ndarray,
+                          conf: float = DEFAULT_CONFIDENCE) -> tuple[list[Detection], list[Detection]]:
+    """(detections at or above conf, weaker "uncertain" ones down to UNCERTAIN_CONFIDENCE).
+
+    The model runs once at the lower confidence and we split its boxes, so this costs no extra time.
+    """
+    dets = detect(model, image_bgr, min(conf, UNCERTAIN_CONFIDENCE))
+    return [d for d in dets if d.confidence >= conf], [d for d in dets if d.confidence < conf]
+
+
 def draw(image_bgr: np.ndarray, detections: list[Detection]) -> np.ndarray:
     """Draw each box with its class colour and a 'name 0.87' label. Does not change the input."""
     out = image_bgr.copy()
@@ -81,14 +91,17 @@ def main() -> None:
     if image is None:
         raise SystemExit(f"Could not read image: {args.image}")
     model = load_model(args.weights)
-    dets = detect(model, image, args.conf)
+    dets, uncertain = detect_with_uncertain(model, image, args.conf)
 
-    from src.scoring import band, health_score  # local import: scoring imports Detection from here
+    from src.scoring import band, health_score, image_warning  # local import: scoring imports Detection from here
     print(f"{len(dets)} detections in {args.image} ({image.shape[1]}x{image.shape[0]})")
     for d in dets:
         print(f"  {d.class_name:<19} conf {d.confidence:.2f}  box {tuple(round(v) for v in d.box)}")
     score = health_score(dets, image.shape[1], image.shape[0])
     print(f"Road health score: {score:.1f} ({band(score)[0]})")
+    warning = image_warning(len(uncertain))
+    if warning:
+        print(warning)
     if args.save:
         cv2.imwrite(args.save, draw(image, dets))
         print("saved", args.save)

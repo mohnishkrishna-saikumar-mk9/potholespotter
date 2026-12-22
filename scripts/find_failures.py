@@ -165,7 +165,7 @@ def main() -> None:
     ap.add_argument("--list", type=Path, required=True, help="text file with one image path per line")
     ap.add_argument("--out", type=Path, default=Path("failures"))
     ap.add_argument("--n", type=int, default=20)
-    ap.add_argument("--conf", type=float, default=0.35, help="same default as the app (src/config.py)")
+    ap.add_argument("--conf", type=float, default=0.35, help="0.35 is what results/failures/ was made with")
     ap.add_argument("--device", default=None)
     a = ap.parse_args()
     find_failures(a.weights, a.list, a.out, a.n, a.conf, a.device)
