@@ -432,3 +432,20 @@ the mean F1 over the 4 classes is highest on the model's own **validation** imag
 
 For a new model: `python scripts/pick_threshold.py --weights best.pt --data <its data yaml> --name <run>`. It stops
 if any validation image is also a test image.
+
+## CPU speed: image size 640 vs 960 (2026-12-22)
+
+Measured on the laptop with Run B's `models/best.pt`. Speed depends on the network and the image size, not on the
+trained weights, so this also holds for the fine-tuned models. Same method as Run B's speed test: 10 sample images
+× 5 passes after a warm-up. Two runs, with the two sizes alternating.
+
+| image size | inference, median (max) | end to end, median (max) |
+|---|---|---|
+| 640, run 1 | 50.1 ms (58.1) | 52.4 ms (62.3) |
+| 640, run 2 | 41.0 ms (53.4) | 43.3 ms (54.9) |
+| 960, run 1 | 87.3 ms (98.8) | 95.0 ms (107.4) |
+| 960, run 2 | 83.0 ms (104.7) | 89.6 ms (112.9) |
+
+- **960 takes about 1.7 to 2 times as long as 640.** It has 2.25 times as many pixels.
+- Both are far below the target of 1 s per image (SPEC NFR-1).
+- Setup: Intel Core i7-1360P, plugged in, 12 torch threads, torch 2.15.0+cpu, Ultralytics 8.4.233, Python 3.11.9.
