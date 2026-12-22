@@ -1,0 +1,34 @@
+"""The Kaggle notebook carries copies of our scripts. Check the copies are current and the settings are Run D3's.
+
+Why: the notebook once stayed on an old copy of kaggle_finetune.py, which would have silently ignored new settings.
+"""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+D2_CONFIG = ROOT / "results" / "D2_videosplit_bharat" / "config.json"
+
+
+def code_cells() -> list[str]:
+    nb = json.loads((ROOT / "notebooks" / "run_d_kaggle.ipynb").read_text(encoding="utf-8"))
+    return ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+
+
+def test_embedded_scripts_are_current():
+    embedded = [c for c in code_cells() if c.startswith("%%writefile ")]
+    assert embedded
+    for cell in embedded:
+        first_line, body = cell.split("\n", 1)
+        name = first_line.split()[1]
+        script = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+        assert body.strip() == script.strip(), f"{name} changed: run python scripts/build_finetune_notebook.py"
+
+
+def test_d3_changes_only_the_replay_images(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # the config cell writes config.json into the current folder
+    exec(next(c for c in code_cells() if "CONFIG = " in c), {})
+    d3 = json.loads(Path("config.json").read_text())
+    d2 = json.loads(D2_CONFIG.read_text())
+    assert (d3.pop("run_name"), d3.pop("replay_from"), d3.pop("eval_all_test")) == ("D3_replay_all", "all", True)
+    d2.pop("run_name"), d2.pop("scripts_commit")  # labels, not training settings
+    assert d3 == d2
