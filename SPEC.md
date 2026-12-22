@@ -337,10 +337,12 @@ Reusable runner: `scripts/kaggle_finetune.py` (settings in the notebook's config
 - [x] **Run E**: Run D2 + imgsz 960 (batch 16), on D2's data mix (owner's choice, 2026-12-22). Compare with D2 on all
       three tests; re-measure CPU speed. BharatPotHole is 640x640, so 960 enlarges it without adding detail.
       Result: BharatPotHole 0.206 -> 0.222, India 0.385, all-country 0.443; 1.7-2x the CPU time.
-- [ ] **Run F**, split into one change per run:
+- [x] **Run F**, split into one change per run:
   - [x] **F1**: Run D2 + 2,929 MWPD pothole images (training only), imgsz 640.
         Result: BharatPotHole 0.222, India 0.371, but all-country only 0.321.
-  - [ ] **F2**: Run E + stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+  - [x] **F2**: Run E + stronger augmentation (hsv_v 0.5, hsv_s 0.6, degrees 5, scale 0.6).
+        Result: worse than E on all three tests (BharatPotHole 0.181, India 0.341, all-country 0.423).
+  - **Best fine-tuned model: Run D2** (see results/experiments.md, "Which fine-tuned model is best?").
   - Hard negatives need no run: 4,881 of D2's 10,322 training images (47%) already have empty labels, far more than
     the planned 10%.
 - [x] Pick the confidence threshold where F1 is highest on the **validation** set only: 0.243 for Run B

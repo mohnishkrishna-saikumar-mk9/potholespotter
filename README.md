@@ -71,7 +71,7 @@ disk with `%%writefile`, runs them, and zips the outputs for download.
 | [`notebooks/train_kaggle.ipynb`](notebooks/train_kaggle.ipynb) | Phase 2: **Run B**: train on all countries, evaluate on India + all-country test | RDD2022 YOLO | `best.pt`, `results.csv`, plots, metric tables (`results/B_all_yolo26n/`) |
 | [`notebooks/phase3_kaggle.ipynb`](notebooks/phase3_kaggle.ipynb) | Phase 3: **Run A** (India only), **Run C** (BharatPotHole test), 20 failure cases | RDD2022 YOLO, BharatPotHole, Run B notebook output | `results/A_india_yolo26n/`, Run C tables, `results/failures/` |
 | [`notebooks/02_profile_mwpd_kaggle.ipynb`](notebooks/02_profile_mwpd_kaggle.ipynb) | Phase 8: profile the wet-pothole dataset for Run F and check it for images from our test sets | MWPD + RDD India/Japan, RDD2022 YOLO, BharatPotHole | log + 3 contact sheets |
-| [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: fine-tune Run B on BharatPotHole + replay images from RDD2022, with a video-leakage check. Now set to **Run F2** (Run E + stronger augmentation; no result yet) | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_F2_augmentation.zip` |
+| [`notebooks/run_d_kaggle.ipynb`](notebooks/run_d_kaggle.ipynb) | Phase 8: fine-tune Run B on BharatPotHole + replay images from RDD2022, with a video-leakage check. Last set to **Run F2** (Run E + stronger augmentation) | RDD2022 YOLO, BharatPotHole, Run B notebook output | `export_F2_augmentation.zip` |
 
 **Run one yourself:** on kaggle.com, *Create → New Notebook → File → Import Notebook*, upload the `.ipynb`,
 attach the inputs above (*Add Input*), turn on **GPU T4** and **Internet** (*Settings*), edit the config cell,
@@ -115,6 +115,9 @@ Full write-up with every table: [results/experiments.md](results/experiments.md)
 | F1 | Same data as D2 + 2,929 wet-pothole imgs (image size 640) | BharatPotHole video-split test | **0.222** | 0.074 | 0.356 | 0.241 |
 | F1 | (same) | India test (1,204 imgs) | 0.371 | 0.159 | 0.642 | 0.337 |
 | F1 | (same) | All-country test (5,757 imgs) | 0.321 | 0.145 | 0.501 | 0.337 |
+| F2 | Same as E, with stronger augmentation | BharatPotHole video-split test | 0.181 | 0.059 | 0.312 | 0.212 |
+| F2 | (same) | India test (1,204 imgs) | 0.341 | 0.140 | 0.307 | 0.372 |
+| F2 | (same) | All-country test (5,757 imgs) | 0.423 | 0.185 | 0.518 | 0.423 |
 
 Per class, Run B on the India test (mAP50): longitudinal 0.406 · transverse 0.050 (only 8 examples, unreliable) ·
 alligator 0.589 · pothole 0.436.
@@ -206,6 +209,9 @@ Run B: 1), and every box on the frame below is a real water-filled pothole. The 
 10. **Bigger images and wet potholes each gave only a small gain** (Runs E and F1): both took BharatPotHole from 0.206 to
     0.222. Image size 960 (E) needs about 1.7 to 2 times the CPU time. The wet-pothole images (F1) made the model forget
     much more outside India (all-country 0.467 → 0.321).
+11. **Stronger augmentation made it worse** (Run F2): below E on all three tests (BharatPotHole 0.222 → 0.181).
+12. **Run D2 is still the best model for Indian roads.** On validation it is level with F1 and ahead of E and F2, it
+    forgets less than all three, and it needs half of E's CPU time. Good data gave the big gain; the later changes didn't.
 
 ---
 

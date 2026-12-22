@@ -454,11 +454,59 @@ compare F1 with D2 and not with E.
 4. Its own best confidence threshold, picked on validation, is 0.206 (F1 0.335).
 
 ### Which setup does Run F2 build on? Run E
-- E and F1 tie on BharatPotHole. E is far better on all countries (0.443 vs 0.321).
-- **The validation set says the opposite:** mAP50 0.313 for E and 0.330 for F1. It has only BharatPotHole and Indian
-  images, so it can't see the forgetting. We went with the tests here, which makes E's test scores slightly
-  optimistic.
-- One seed per run, so gaps of 0.01 to 0.02 could be luck.
+- E and F1 tie on BharatPotHole, and E is far better on all countries (0.443 vs 0.321).
+- Validation said the opposite: mAP50 0.313 for E and 0.330 for F1. It has only BharatPotHole and Indian images, so it
+  can't see the forgetting.
+- This comparison left out D2. See "Which fine-tuned model is best?" below.
+
+## Run F2: stronger augmentation (Phase 8)
+
+Kaggle notebook `potholespotter-run-f2-augmentation`, GPU Tesla T4, 2026-12-22. Scripts from commit `7fe4350`. Total run
+6357.6 s, of which training 1.261 h (22 epochs, stopped early; best epoch 14). Numbers copied from the Kaggle log.
+
+One change from E: training images are varied more (hsv_v 0.4 → 0.5, hsv_s 0.7 → 0.6, degrees 0 → 5, scale 0.5 → 0.6).
+
+| test (mAP50) | Run D2 | Run E | Run F2 | F2 precision | F2 recall | F2 mAP50-95 |
+|---|---|---|---|---|---|---|
+| BharatPotHole, by video (1,142 images) | 0.206 | **0.222** | 0.181 | 0.312 | 0.212 | 0.059 |
+| India RDD2022 (1,204 images) | 0.365 | **0.385** | 0.341 | 0.307 | 0.372 | 0.140 |
+| All countries RDD2022 (5,757 images) | **0.467** | 0.443 | 0.423 | 0.518 | 0.423 | 0.185 |
+
+| class (mAP50) | India: E | India: F2 | All: E | All: F2 |
+|---|---|---|---|---|
+| longitudinal_crack | 0.365 | 0.369 | 0.478 | 0.477 |
+| transverse_crack (8 boxes in India) | 0.195 | 0.088 | 0.412 | 0.365 |
+| alligator_crack | 0.584 | 0.516 | 0.570 | 0.544 |
+| pothole | 0.397 | 0.390 | 0.312 | 0.304 |
+
+### Findings (Run F2)
+1. **Stronger augmentation made it worse** than E on all three tests. A failed experiment, recorded as it is.
+2. Why is not tested. Four settings changed together, so we can't say which one hurt.
+3. Its own best confidence threshold, picked on validation, is 0.132 (F1 0.343).
+
+## Which fine-tuned model is best? Run D2 (Phase 8)
+
+All four runs below used the same 1,412 validation images (771 BharatPotHole + 641 India), so they compare directly.
+
+| run | what changed | val mAP50 | val mAP50-95 | BharatPotHole | India | All countries | laptop CPU time |
+|---|---|---|---|---|---|---|---|
+| **D2** | India replay, 640 | 0.325 | **0.145** | 0.206 | 0.365 | **0.467** | 1x |
+| E | D2 + image size 960 | 0.313 | 0.138 | **0.222** | **0.385** | 0.443 | 1.7 to 2x |
+| F1 | D2 + wet potholes | **0.330** | 0.144 | **0.222** | 0.371 | 0.321 | 1x |
+| F2 | E + stronger augmentation | 0.308 | 0.132 | 0.181 | 0.341 | 0.423 | 1.7 to 2x |
+
+(BharatPotHole, India and All countries are test mAP50. D3 used the same validation images, but its validation score was not
+copied. It is below D2 on both Indian tests.)
+
+- **Validation, which is what should pick a model, puts D2 and F1 level** and E and F2 lower.
+- **D2 beats F1** because it forgets far less outside India (0.467 vs 0.321).
+- **E's test gains are too small to trust:** +0.016 on BharatPotHole with one seed, and an India gain that comes from a
+  class with 8 boxes. It also costs about twice the CPU time.
+- **Correction:** F2 was built on E because we compared only E and F1. D2's validation score had been left out of that
+  comparison. With it, the base would have been D2.
+- So **bigger images, wet potholes and stronger augmentation did not clearly improve on D2.** The big step was D2
+  itself: clean video-split data from the target domain (0.028 → 0.206).
+- Run B is still the best model for roads in other countries (0.571).
 
 ## Confidence threshold: picked on validation (Phase 8)
 

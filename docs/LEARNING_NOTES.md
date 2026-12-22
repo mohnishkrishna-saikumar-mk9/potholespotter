@@ -357,7 +357,7 @@ on. Run C in Phase 3 measures this properly on the whole BharatPotHole test set.
 ## Phase 8 — Fixing the failures: data leakage and forgetting (in progress)
 
 All numbers come from `results/experiments.md` (Run B, C, D, D2 and D3 sections) and
-`results/D2_videosplit_bharat/metrics/`. More runs are planned, so this section will grow.
+`results/D2_videosplit_bharat/metrics/`. Runs E, F1 and F2 have their own section at the end of this file.
 
 | run | what it tries | status |
 |---|---|---|
@@ -366,7 +366,7 @@ All numbers come from `results/experiments.md` (Run B, C, D, D2 and D3 sections)
 | D3 | D2, but replay images from all countries | done |
 | E | D2 at a larger image size (960) | done |
 | F1 | D2 + wet-pothole images | done |
-| F2 | Run E + stronger augmentation | **running** |
+| F2 | Run E + stronger augmentation | done |
 
 ### 1. Fine-tuning a second time
 - Run C showed that Run B almost completely fails on BharatPotHole (mAP50 0.0248). The planned fix is to show
@@ -518,3 +518,54 @@ nothing at all, not even weakly.
    covers all thresholds. The threshold changes what the user sees: boxes, counts and the health score.
 5. **Why warn instead of lowering the threshold to 0.15?** At 0.15 more false alarms would lower the score of good
    roads. The warning keeps the score at the best trade-off and still tells the user the model is unsure.
+
+## Phase 8 (continued) — Runs E, F1 and F2: three ideas that did not beat D2
+
+All numbers come from `results/experiments.md`.
+
+| run | one change | BharatPotHole (test mAP50) | all countries (test mAP50) | validation mAP50 |
+|---|---|---|---|---|
+| D2 | (starting point) | 0.206 | 0.467 | 0.325 |
+| E | image size 640 → 960 | 0.222 | 0.443 | 0.313 |
+| F1 | + 2,929 wet-pothole images | 0.222 | 0.321 | 0.330 |
+| F2 | E + stronger augmentation | 0.181 | 0.423 | 0.308 |
+
+### 1. Image size: enlarging adds pixels, not detail
+A bigger input helps small objects when the original photo has more detail than the model was shown. BharatPotHole images
+are 640×640 to begin with, so 960 only stretches them. The price is real: 960 has 2.25 times as many pixels and took
+about 1.7 to 2 times as long on the laptop.
+
+### 2. More data can hurt: missing labels
+The wet-pothole images only have pothole boxes. If a crack is visible but not labelled, the model is told "nothing here",
+so it can unlearn cracks. That would explain why alligator cracks fell from 0.609 to 0.285 on all countries. We did not
+test this explanation.
+
+### 3. Augmentation is not free
+Augmentation changes training images at random (brightness, colour, rotation, zoom) so the model sees more variety. Too
+much, or the wrong kind, makes training images less like the real ones. We changed four settings at once and got worse
+scores, so we know the package hurt but not which part.
+
+### 4. Averages can fool you
+Run E's India average rose from 0.365 to 0.385. All of that came from transverse cracks, which have 8 test boxes. The
+other three classes went down. Always look at the per-class table and the number of boxes behind it.
+
+### 5. Choosing the winner
+We picked D2: level with the best on validation, least forgetting of the four, and half of E's CPU time. We also made a
+mistake on the way: we built F2 on E after comparing only E and F1, without putting D2's validation score beside them.
+
+### Interview questions
+1. **Q: You tried three improvements and none worked. What did you learn?**
+   A: The big gain came from clean data of the right kind: BharatPotHole split by video took mAP50 from 0.028 to 0.206.
+   Bigger images, extra wet potholes and more augmentation moved it by about 0.02 either way, which one seed can't prove.
+2. **Q: Why did you not ship Run E, which has the highest test scores on Indian roads?**
+   A: Its gains were small, its validation score was lower than D2's, its India gain came from a class with 8 boxes, and
+   it takes about twice as long on a CPU.
+3. **Q: How can adding training data make a model worse?**
+   A: If the new images have objects that are not labelled, the model learns to ignore them. New data also shifts the
+   balance away from the old data, so the model forgets more.
+4. **Q: Why change only one thing per run?**
+   A: So a change in score has one possible cause. F2 changed four augmentation values together, so I can't say which one
+   hurt. That is a weakness of that run.
+5. **Q: What would you do next?**
+   A: Repeat D2 with other seeds to measure the noise, and label a small set of our own Indian road video as a fresh test.
+   After that, look for more dashcam data with all four classes labelled.
