@@ -2,6 +2,115 @@
 
 All numbers below are copied exactly from the Kaggle run logs. Nothing is rounded up or estimated.
 
+## Summary of all runs
+
+All models are YOLO26 nano (2.5 M parameters). mAP50 is the main score (0 to 1, higher is better). The sections below
+have the settings and per-class numbers of each run.
+
+| Run | Train on | Test on | mAP50 | mAP50-95 | Precision | Recall |
+|---|---|---|---|---|---|---|
+| A | India only (5,861 imgs) | India test (1,204 imgs) | **0.373** | 0.156 | 0.342 | 0.425 |
+| A | India only | All-country test (5,757 imgs) | 0.138 | 0.055 | 0.266 | 0.182 |
+| B | All countries (29,365 imgs) | India test (1,204 imgs) | **0.370** | 0.166 | 0.416 | 0.343 |
+| B | All countries | All-country test (5,757 imgs) | **0.571** | 0.294 | 0.643 | 0.521 |
+| C | Run A model | BharatPotHole test (662 imgs, potholes only) | 0.013 | 0.00566 | 0.128 | 0.0278 |
+| C | Run B model | BharatPotHole test (662 imgs, potholes only) | 0.0248 | 0.00959 | 0.0486 | 0.0957 |
+| D | Run B fine-tuned on 395 BharatPotHole + 395 India imgs | BharatPotHole test | 0.068 | 0.023 | 0.198 | 0.087 |
+| D | (same) | India test (1,204 imgs) | 0.346 | 0.155 | 0.396 | 0.312 |
+| B | Run B model | BharatPotHole **video-split** test (1,142 imgs, 25 videos) | 0.028 | 0.009 | 0.071 | 0.098 |
+| D2 | Run B fine-tuned on 5,161 BharatPotHole (by video) + 5,161 India imgs | BharatPotHole video-split test | **0.206** | 0.076 | 0.329 | 0.252 |
+| D2 | (same) | India test (1,204 imgs) | 0.365 | 0.161 | 0.652 | 0.332 |
+| D2 | (same) | All-country test (5,757 imgs) | 0.467 | 0.229 | 0.558 | 0.456 |
+| D3 | Run B fine-tuned on 5,161 BharatPotHole (by video) + 5,161 all-country imgs | BharatPotHole video-split test | 0.185 | 0.066 | 0.353 | 0.198 |
+| D3 | (same) | India test (1,204 imgs) | 0.332 | 0.144 | 0.376 | 0.322 |
+| D3 | (same) | All-country test (5,757 imgs) | 0.532 | 0.266 | 0.596 | 0.506 |
+| E | Same data as D2, image size 960 | BharatPotHole video-split test | **0.222** | 0.078 | 0.364 | 0.270 |
+| E | (same) | India test (1,204 imgs) | 0.385 | 0.178 | 0.398 | 0.387 |
+| E | (same) | All-country test (5,757 imgs) | 0.443 | 0.202 | 0.523 | 0.442 |
+| F1 | Same data as D2 + 2,929 wet-pothole imgs (image size 640) | BharatPotHole video-split test | **0.222** | 0.074 | 0.356 | 0.241 |
+| F1 | (same) | India test (1,204 imgs) | 0.371 | 0.159 | 0.642 | 0.337 |
+| F1 | (same) | All-country test (5,757 imgs) | 0.321 | 0.145 | 0.501 | 0.337 |
+| F2 | Same as E, with stronger augmentation | BharatPotHole video-split test | 0.181 | 0.059 | 0.312 | 0.212 |
+| F2 | (same) | India test (1,204 imgs) | 0.341 | 0.140 | 0.307 | 0.372 |
+| F2 | (same) | All-country test (5,757 imgs) | 0.423 | 0.185 | 0.518 | 0.423 |
+
+Per class, Run B on the India test (mAP50): longitudinal 0.406 · transverse 0.050 (only 8 examples, unreliable) ·
+alligator 0.589 · pothole 0.436.
+
+### Main findings
+1. **Extra data from other countries did not help on Indian roads.** India-only (A) 0.373 vs all-countries (B)
+   0.370 mAP50 on the same India test: a tie. A finds more (recall 0.425 vs 0.343) but raises more false alarms
+   (precision 0.342 vs 0.416).
+2. **B is the better general model.** On the all-country test A drops to 0.138 while B gets 0.571, so
+   Run B is the model to use outside India (`models/run_b_all_countries.pt`).
+3. **Both models fail on a different Indian dataset** (BharatPotHole, mAP50 0.013 / 0.0248) **and on the demo
+   videos.** These show small, far-away, often water-filled potholes from other camera angles, unlike RDD2022's
+   road-facing photos. Doing well on one test set doesn't mean the model works on any Indian road.
+4. **Potholes are often missed**: B finds about 4 in 10 on the India test (recall 0.409). Alligator cracks are the
+   easiest class. Transverse cracks have only 8 India test examples, so that score is unreliable.
+5. **Small data overfits sooner**: A's validation mAP50 peaked at epoch 35 (0.390) and its validation loss rose
+   after epoch 40. B was still slowly improving at epoch 50.
+6. **The biggest failure group is box grouping** (7 of 20): the model finds the damage but boxes it differently
+   from the labeller, which IoU ≥ 0.5 counts as both a miss and a false alarm.
+7. **BharatPotHole's own splits leak** (Run D): 89 of its 93 test videos also appear in its train split. After
+   removing those frames, fine-tuning on the 395 clean frames raised BharatPotHole mAP50 from 0.0248 to 0.068 but
+   cost some RDD India accuracy (0.370 → 0.346). Still poor: recall stays under 0.1. Details in
+   [Run D below](#run-d-fine-tune-run-b-on-bharatpothole--india-rdd2022-phase-8).
+8. **Re-splitting by video fixed it** (Run D2): with all 7,074 frames split by video (no leakage), fine-tuning took
+   BharatPotHole mAP50 from 0.028 (Run B) to 0.206 on the same test, with almost no loss on the India test
+   (0.370 → 0.365). Same settings as Run D: the data made the difference.
+   **But it forgot other countries:** all-country mAP50 fell from 0.571 to 0.467, because every replay image was
+   Indian. D2 is an India specialist (`models/best.pt`); Run B stays the general model (`models/run_b_all_countries.pt`).
+9. **Replaying all countries is a trade-off, not a free fix** (Run D3): the all-country score recovered from 0.467 to
+   0.532 (Run B 0.571), but both Indian tests got worse than D2 (BharatPotHole 0.206 → 0.185, India 0.365 → 0.332).
+   With the same number of replay images, reminding the model of more countries means fewer Indian ones.
+10. **Bigger images and wet potholes each gave only a small gain** (Runs E and F1): both took BharatPotHole from 0.206 to
+    0.222. Image size 960 (E) needs about 1.7 to 2 times the CPU time. The wet-pothole images (F1) made the model forget
+    much more outside India (all-country 0.467 → 0.321).
+11. **Stronger augmentation made it worse** (Run F2): below E on all three tests (BharatPotHole 0.222 → 0.181).
+12. **Run D2 is still the best model for Indian roads.** On validation it is level with F1 and ahead of E and F2, it
+    forgets less than all three, and it needs half of E's CPU time. Good data gave the big gain; the later changes didn't.
+
+### Pictures
+
+**Training curves (Run B):** losses go down, validation mAP goes up and flattens near epoch 50.
+![Run B training curves](B_all_yolo26n/results.png)
+
+**Confusion matrix (Run B, normalised):** how often each true class is predicted as each class; the last
+column/row is "background" (missed damage / false alarms).
+
+<img src="B_all_yolo26n/confusion_matrix_normalized.png" width="600" alt="Run B confusion matrix">
+
+**Human labels vs model predictions on Indian validation roads (Run A):**
+
+| labels (ground truth) | model predictions |
+|---|---|
+| ![labels](A_india_yolo26n/val_batch0_labels.jpg) | ![predictions](A_india_yolo26n/val_batch0_pred.jpg) |
+
+**Failure analysis:** the 20 India test images where the model did worst (10 most misses, 10 most false
+alarms), each looked at and given a reason. Thick green = missed label, thick red = false alarm, thin boxes =
+correct matches. All 20 images and the table are in [results/failures/](failures/README.md).
+
+| found some, missed many (box grouping) | lane markings called cracks | pothole texture called alligator |
+|---|---|---|
+| ![](failures/failure_03_India_009856.jpg) | ![](failures/failure_16_India_008254.jpg) | ![](failures/failure_20_India_009171.jpg) |
+
+| reason | images |
+|---|---|
+| Box grouping / size disagreement (model boxes a damaged area differently from the labeller) | 7 |
+| Low contrast (dust, haze, faded or unpaved road) | 4 |
+| Look-alikes (lane markings, repair patches, stains) | 3 |
+| Shadows | 2 |
+| Class confusion (thin cracks called alligator, etc.) | 2 |
+| Small / far damage | 1 |
+| Motion blur | 1 |
+
+In 4 images some "false alarms" look like real damage that was never labelled.
+
+**A clear miss (Run B, before fine-tuning):** one pothole box on a badly damaged rural road.
+
+<img src="../docs/screenshots/video_miss_rural_road.jpg" width="560" alt="Rural clip: one box on a road full of potholes">
+
 ## Run B: all countries → India test (baseline)
 
 **Settings** (from the notebook's config cell, also in `config.json` inside the export):

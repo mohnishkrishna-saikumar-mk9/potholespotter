@@ -270,9 +270,10 @@ Simple and explainable — the owner must be able to defend it:
 ---
 
 ## 9. README must include
-Demo GIF at the top · live link (Phase 6) · what it does · results table (A/B/C) · 3–5 findings ·
-failure examples · how the health score works · how to run locally (Windows) · how to retrain on Kaggle ·
-datasets and licences · what I learned.
+Keep it short: one screen or two, plain English, for newcomers and recruiters (owner's decision, 2026-12-22).
+One picture · what it does · small results table · 3–4 findings, including what doesn't work · how to run (Windows) ·
+links to the details · datasets and licences.
+Everything longer goes to `docs/HOW_IT_WORKS.md` (pipeline, score, Kaggle) or `results/experiments.md` (all numbers).
 
 ---
 
